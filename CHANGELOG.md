@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Tests for binding code no test ran**: `__repr__` of nine entry types, write and open failures, `VcfEntry.to_coordinate` without a reference span, `GffReader.get_error_message`, and a reader getter called during a read on another thread. ([#140](https://github.com/genogrove/pygenogrove/issues/140), [#141](https://github.com/genogrove/pygenogrove/pull/141))
 - **`get_index_names()` on the eager groves**: `Grove`, `BedGrove`, `GffGrove`, `NumericGrove` and `KmerGrove` list the names of the indices (e.g. chromosomes) they hold, in unspecified order, matching `GroveView.get_index_names()`. ([#118](https://github.com/genogrove/pygenogrove/issues/118), [#124](https://github.com/genogrove/pygenogrove/pull/124))
 
 ### Changed
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A failed small write was reported as success.** `serialize` and `to_sif` of a grove and `Registry.serialize` checked the stream while the data was still buffered, so on a full disk they returned normally with nothing written. They now flush first and raise `RuntimeError`. ([#140](https://github.com/genogrove/pygenogrove/issues/140), [#141](https://github.com/genogrove/pygenogrove/pull/141))
 - **The CI coverage job measured too little.** With gcov and gcovr, a lambda inside a template with several instantiations (most of the binding code) had no hits or no line records, although the tests run it. The job now builds with clang and reports with `llvm-cov`; the artifact holds `coverage.txt`, `coverage.lcov` and `diff-coverage.md`. ([#139](https://github.com/genogrove/pygenogrove/pull/139))
 - **`add_edge`, `link_if` and `link_with` accepted keys the grove does not own**: a key of
   another grove (or a `GroveView`), or one removed with `remove_key`, was stored in the
