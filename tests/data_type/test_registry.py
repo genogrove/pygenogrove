@@ -255,3 +255,8 @@ def test_serialize_open_failure_raises():
     r.intern("ENSG001", {"name": "BRCA2"})
     with pytest.raises(RuntimeError):
         r.serialize("/nonexistent_dir_xyz/reg.gg")
+
+def test_deserialize_open_failure_raises(tmp_path):
+    pg = _pg()
+    with pytest.raises(RuntimeError, match="Failed to open file for reading"):
+        pg.Registry.deserialize(str(tmp_path / "missing.gg"))

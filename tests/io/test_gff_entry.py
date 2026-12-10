@@ -211,3 +211,9 @@ def test_to_coordinate():
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_repr():
+    pg = _pg()
+    e = pg.GffEntry("chr1", 100, 200, "gene")
+    assert repr(e) == "GffEntry(seqid='chr1', start=100, end=200, type='gene')"

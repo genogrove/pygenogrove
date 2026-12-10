@@ -292,3 +292,10 @@ def test_region_on_unindexed_file_raises(tmp_path):
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_clean_eof_error_message(tmp_path):
+    pg = _pg()
+    reader = pg.GffReader(_write(tmp_path / "a.gff3", GFF3[:1]))
+    list(reader)
+    assert reader.get_error_message() == ""

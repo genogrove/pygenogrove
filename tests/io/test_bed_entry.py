@@ -153,3 +153,10 @@ def test_optional_substructs_are_copies():
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_substruct_repr():
+    pg = _pg()
+    assert repr(pg.BlockInfo(2, [10, 20], [0, 30])) == "BlockInfo(count=2, sizes=[2 items])"
+    assert repr(pg.ThickInfo(120, 180)) == "ThickInfo(start=120, end=180)"
+    assert repr(pg.RgbColor(255, 128, 0)) == "RgbColor(255, 128, 0)"

@@ -137,3 +137,10 @@ def test_missing_file_raises():
     pg = _pg()
     with pytest.raises((RuntimeError, IOError, OSError)):
         pg.BamReader("/nonexistent_dir_xyz/reads.bam")
+
+def test_entry_and_flags_repr(tmp_path):
+    pg = _pg()
+    a1, a2 = list(pg.BamReader(_sam(tmp_path)))
+    assert repr(a1) == "SamEntry(qname='read1', chrom='chr1', start=100, end=104, strand='+')"
+    assert repr(a2) == "SamEntry(qname='read2', chrom='chr1', start=200, end=204, strand='-')"
+    assert repr(a2.flags) == "AlignmentFlags(16)"
