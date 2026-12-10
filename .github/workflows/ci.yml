@@ -105,10 +105,6 @@ jobs:
             cat coverage.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # TEMPORARY check: predecessor (L36) and the __repr__ lambda (L45-47) must have hits
-          llvm-cov-18 show "$module" -instr-profile=coverage.profdata -show-instantiations=false \
-            "$PWD/src/data_type/flanking_query_result.hpp" | grep -E '^ +(3[4-9]|4[0-9])\|'
-          cat coverage.txt
 
       - name: Coverage of the changed lines
         if: github.event_name == 'pull_request'
