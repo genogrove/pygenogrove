@@ -14,8 +14,12 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include <map>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include <genogrove/io/gff_reader.hpp>
 
@@ -72,10 +76,27 @@ inline void bind_gff_entry(py::module_& m) {
                        "raises ValueError, None clears it (column 7)")
         .def_readwrite("phase", &gio::gff_entry::phase,
                        "Optional[int] CDS phase (0, 1, or 2; column 8)")
-        .def_readwrite("attributes", &gio::gff_entry::attributes,
-                       "dict[str, list[str]] of column-9 attributes; a repeated key "
-                       "(GTF `tag`) keeps every value in file order "
-                       "(assigned/returned by copy)")
+        .def_property("attributes",
+            [](const gio::gff_entry& e) {
+                std::map<std::string, std::vector<std::string>> out;
+                e.attributes.for_each([&out](std::string_view name, std::string_view value) {
+                    out[std::string(name)].emplace_back(value);
+                });
+                return out;
+            },
+            [](gio::gff_entry& e, const std::map<std::string, std::vector<std::string>>& attrs) {
+                gio::gff_attributes built;
+                try {
+                    for (const auto& [name, values] : attrs) built.set(name, values);
+                } catch (const std::runtime_error& err) {
+                    throw py::value_error(err.what());
+                }
+                e.attributes = std::move(built);
+            },
+            "dict[str, list[str]] of column-9 attributes; a repeated key "
+            "(GTF `tag`) keeps every value in file order "
+            "(assigned/returned by copy). A key with an empty list is dropped; "
+            "a NUL character in a key or value raises ValueError.")
         .def_readwrite("format", &gio::gff_entry::format,
                        "GffFormat detected for this record")
         .def("is_gtf", &gio::gff_entry::is_gtf,

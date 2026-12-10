@@ -299,7 +299,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                         py::gil_scoped_release rel;
                         check_bulk_order(g, index, items, presorted);
                         keys = presorted
-                                   ? g.insert_data(index, items, ggs::sorted, ggs::bulk)
+                                   ? g.insert_data(index, std::move(items), ggs::sorted, ggs::bulk)
                                    : g.insert_data(index, std::move(items), ggs::bulk);
                     }
                     // Pin each returned Key to the Grove so extracted keys can't
@@ -384,7 +384,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                             }
                             check_bulk_order(g, index, items, presorted);
                             keys = presorted
-                                       ? g.insert_data(index, items, ggs::sorted,
+                                       ? g.insert_data(index, std::move(items), ggs::sorted,
                                                        ggs::bulk)
                                        : g.insert_data(index, std::move(items),
                                                        ggs::bulk);

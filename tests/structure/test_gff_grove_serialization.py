@@ -113,20 +113,16 @@ def test_empty_attributes_map(tmp_path):
     assert out.format == pg.GffFormat.GFF3
 
 
-def test_preserves_embedded_nul_in_attributes(tmp_path):
-    """Attribute keys/values go through length-prefixed strings, so embedded
-    NULs survive. Mirrors gffEntrySerialization::preservesEmbeddedNulInAttributes."""
+@pytest.mark.parametrize("bad", [{"k\x00ey": ["v"]}, {"key": ["va\x00lue"]}])
+def test_nul_in_attributes_rejected(bad):
+    """NUL separates names and values in the attribute block, so it is rejected;
+    a failed assignment keeps the old attributes."""
     pg = _pg()
     e = pg.GffEntry("chr1", 5, 10, "feature")
-    e.attributes = {"k\x00ey": ["va\x00lue"]}
-    g = pg.GffGrove(3)
-    g.insert("chr1", pg.GenomicCoordinate(".", 5, 10), e)
-
-    restored = _roundtrip(pg, tmp_path, g)
-    out = _only(restored, 7, 7)
-    attrs = dict(out.attributes)
-    assert attrs == {"k\x00ey": ["va\x00lue"]}
-    assert len(list(attrs.values())[0][0]) == 6
+    e.attributes = {"ID": ["g1"]}
+    with pytest.raises(ValueError):
+        e.attributes = bad
+    assert e.attributes == {"ID": ["g1"]}
 
 
 def test_grove_round_trip(tmp_path):
