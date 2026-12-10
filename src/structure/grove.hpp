@@ -866,6 +866,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                         "Failed to open file for writing: " + path);
                 }
                 g.serialize(os);
+                os.flush();  // a failed write shows only at flush
                 if (!os) {
                     throw std::runtime_error(
                         "Failed to write grove to file: " + path);
@@ -887,6 +888,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                         "Failed to open file for writing: " + path);
                 }
                 g.grove_to_sif(os);
+                os.flush();  // a failed write shows only at flush
                 if (!os) {
                     throw std::runtime_error(
                         "Failed to write SIF to file: " + path);

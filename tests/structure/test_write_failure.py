@@ -1,34 +1,26 @@
 """
 A write that fails after the file was opened raises RuntimeError.
 
-/dev/full accepts the open and fails every write (Linux only). The output is
-made larger than the stream buffer so the failure shows before the file closes.
+/dev/full accepts the open and fails every write (Linux only).
 """
 
 import os
-import random
 
 import pytest
 
 pytestmark = pytest.mark.skipif(not os.path.exists("/dev/full"),
                                 reason="needs /dev/full")
 
-N = 3000
-
 
 def _pg():
     return pytest.importorskip("pygenogrove")
 
 
-def _noise(rng):
-    return f"{rng.getrandbits(256):064x}"  # does not compress away
-
-
 def _grove(pg):
-    rng = random.Random(0)
-    g = pg.Grove(8)
-    for i in range(N):
-        g.insert("chr1", pg.GenomicCoordinate(".", 2 * i, 2 * i + 1), {"s": _noise(rng)})
+    g = pg.Grove(3)
+    a = g.insert("chr1", pg.GenomicCoordinate(".", 10, 20))
+    b = g.insert("chr1", pg.GenomicCoordinate(".", 30, 40))
+    g.add_edge(a, b)
     return g
 
 
@@ -46,12 +38,10 @@ def test_to_sif_write_failure_raises():
 
 def test_registry_serialize_write_failure_raises():
     pg = _pg()
-    rng = random.Random(0)
     pg.Registry.reset()
     r = pg.Registry.instance()
     try:
-        for i in range(N):
-            r.intern(f"key{i}", {"s": _noise(rng)})
+        r.intern("ENSG001", {"name": "BRCA2"})
         with pytest.raises(RuntimeError, match="Failed to write registry to file"):
             r.serialize("/dev/full")
     finally:
