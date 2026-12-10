@@ -62,6 +62,18 @@ def test_detect_gff(tmp_path):
     assert ft == pg.Filetype.GFF
 
 
+def test_detect_gff3_extension(tmp_path):
+    pg = _pg()
+    line = "chr1\tx\tgene\t1\t100\t.\t+\t.\tID=g1\n"
+    plain = tmp_path / "genes.gff3"
+    plain.write_text(line)
+    assert _detect(pg, plain) == (pg.Filetype.GFF, pg.CompressionType.NONE)
+    gz = tmp_path / "genes.gff3.gz"
+    with gzip.open(gz, "wt") as f:
+        f.write(line)
+    assert _detect(pg, gz) == (pg.Filetype.GFF, pg.CompressionType.GZIP)
+
+
 def test_detect_gg(tmp_path):
     pg = _pg()
     p = tmp_path / "grove.gg"

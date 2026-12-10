@@ -87,7 +87,14 @@ inline void bind_gff_entry(py::module_& m) {
             [](gio::gff_entry& e, const std::map<std::string, std::vector<std::string>>& attrs) {
                 gio::gff_attributes built;
                 try {
-                    for (const auto& [name, values] : attrs) built.set(name, values);
+                    for (const auto& [name, values] : attrs) {
+                        // add() checks the name only when there is a value
+                        if (name.find('\0') != std::string::npos) {
+                            throw std::runtime_error(
+                                "gff_attributes: a name or a value contains a NUL character");
+                        }
+                        for (const auto& value : values) built.add(name, value);
+                    }
                 } catch (const std::runtime_error& err) {
                     throw py::value_error(err.what());
                 }

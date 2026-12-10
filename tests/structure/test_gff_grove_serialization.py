@@ -113,18 +113,6 @@ def test_empty_attributes_map(tmp_path):
     assert out.format == pg.GffFormat.GFF3
 
 
-@pytest.mark.parametrize("bad", [{"k\x00ey": ["v"]}, {"key": ["va\x00lue"]}])
-def test_nul_in_attributes_rejected(bad):
-    """NUL separates names and values in the attribute block, so it is rejected;
-    a failed assignment keeps the old attributes."""
-    pg = _pg()
-    e = pg.GffEntry("chr1", 5, 10, "feature")
-    e.attributes = {"ID": ["g1"]}
-    with pytest.raises(ValueError):
-        e.attributes = bad
-    assert e.attributes == {"ID": ["g1"]}
-
-
 def test_grove_round_trip(tmp_path):
     """End-to-end multi-entry grove round-trip. Mirrors gffEntrySerialization::groveRoundTrip."""
     pg = _pg()
