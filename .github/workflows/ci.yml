@@ -88,6 +88,30 @@ jobs:
       - name: Run tests
         run: python -m pytest tests/ -q
 
+      # TEMPORARY: why do lambdas inside the templated bind_* functions have no hits?
+      - name: Debug lambda coverage
+        run: |
+          gcov --version | head -1
+          gcda=$(find build -name 'bindings.cpp.gcda' | head -1)
+          echo "gcda: $gcda"
+          mkdir -p gcov-raw && cd gcov-raw
+          gcov -m -o "$(dirname "../$gcda")" "../$gcda" > gcov.log 2>&1 || true
+          tail -3 gcov.log
+          f=$(ls | grep 'flanking_query_result.hpp.gcov' | head -1)
+          echo "== raw gcov, $f, source lines 34-49 (first 80 matching rows)"
+          grep -E '^ *[^:]+: *(3[4-9]|4[0-9]):' "$f" | head -80
+          cd ..
+          echo "== gcovr json without --merge-lines"
+          gcovr --root . --filter 'src/data_type/flanking_query_result.hpp' --json flank.json
+          python - <<'PY'
+          import json
+          d = json.load(open("flank.json"))
+          for f in d["files"]:
+              for l in f["lines"]:
+                  if 34 <= l["line_number"] <= 49:
+                      print(l["line_number"], l["count"], l.get("function_name", "")[-90:])
+          PY
+
       - name: Coverage of src/
         run: |
           gcovr --root . --filter 'src/' --merge-lines --xml coverage.xml --txt coverage.txt
