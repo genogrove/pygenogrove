@@ -63,6 +63,30 @@ def test_attributes_dict_round_trip():
     assert dict(e.attributes) == {"gene_id": ["ENSG1"], "transcript_id": ["ENST1"]}
 
 
+@pytest.mark.parametrize("bad", [
+    {"k\x00ey": ["v"]},
+    {"key": ["va\x00lue"]},
+    {"k\x00ey": []},
+])
+def test_nul_in_attributes_rejected(bad):
+    """NUL separates names and values in the attribute block, so it is rejected;
+    a failed assignment keeps the old attributes."""
+    pg = _pg()
+    e = pg.GffEntry("chr1", 5, 10, "feature")
+    e.attributes = {"ID": ["g1"]}
+    with pytest.raises(ValueError):
+        e.attributes = bad
+    assert e.attributes == {"ID": ["g1"]}
+
+
+def test_attribute_with_empty_list_is_dropped():
+    pg = _pg()
+    e = pg.GffEntry("chr1", 5, 10, "feature")
+    e.attributes = {"ID": ["g1"], "tag": []}
+    assert e.attributes == {"ID": ["g1"]}
+    assert e.get_attributes("tag") == []
+
+
 def test_gtf_helper_methods():
     """GTF helper getters read the GTF attribute keys.
 

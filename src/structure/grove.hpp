@@ -29,7 +29,6 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
-#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -103,20 +102,10 @@ void check_owned(const Grove& g, KeyPtr key, const char* arg_name) {
     }
 }
 
-// owns() is O(N) per key, so a key list gets one leaf walk instead.
 template <typename Grove, typename KeyPtr>
 void check_all_owned(const Grove& g, const std::vector<KeyPtr>& keys, const char* arg_name) {
-    std::unordered_set<const void*> indexed;
-    for (const auto& [_, root] : g.get_root_nodes()) {
-        const auto* leaf = root;
-        while (!leaf->get_is_leaf()) { leaf = leaf->get_children().front(); }
-        for (; leaf != nullptr; leaf = leaf->get_next()) {
-            indexed.insert(leaf->get_keys().begin(), leaf->get_keys().end());
-        }
-    }
     for (const auto* k : keys) {
-        // ponytail: external keys fall back to owns(), O(N) each
-        if (!indexed.contains(k) && !g.owns(k)) {
+        if (!g.owns(k)) {
             throw py::value_error(std::string(arg_name) +
                                   " contains a key that is not a live key of this grove");
         }
@@ -299,7 +288,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                         py::gil_scoped_release rel;
                         check_bulk_order(g, index, items, presorted);
                         keys = presorted
-                                   ? g.insert_data(index, items, ggs::sorted, ggs::bulk)
+                                   ? g.insert_data(index, std::move(items), ggs::sorted, ggs::bulk)
                                    : g.insert_data(index, std::move(items), ggs::bulk);
                     }
                     // Pin each returned Key to the Grove so extracted keys can't
@@ -384,7 +373,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                             }
                             check_bulk_order(g, index, items, presorted);
                             keys = presorted
-                                       ? g.insert_data(index, items, ggs::sorted,
+                                       ? g.insert_data(index, std::move(items), ggs::sorted,
                                                        ggs::bulk)
                                        : g.insert_data(index, std::move(items),
                                                        ggs::bulk);
@@ -491,7 +480,8 @@ void bind_grove(py::module_& m, const char* grove_name,
                  source and target must be Keys belonging to this Grove (returned
                  by insert(), add_external_key(), or yielded by a QueryResult).
                  Raises TypeError if either is None, ValueError if either is not a
-                 live key of this Grove (foreign or removed). The check is O(n).
+                 live key of this Grove (foreign or removed). The first check on
+                 a grove is O(n), later ones O(1).
              )pbdoc")
         .def("remove_edge",
              [](grove_t& g, key_t* source, key_t* target) {
@@ -731,7 +721,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                     This is an overload of add_edge(source, target); the two-argument
                     form attaches a None payload. Raises TypeError if either key is
                     None, ValueError if either is not a live key of this Grove. The
-                    check is O(n).
+                    first check on a grove is O(n), later ones O(1).
                 )pbdoc");
         cls.def("get_edges",
                 [](const grove_t& g, const key_t* source) {

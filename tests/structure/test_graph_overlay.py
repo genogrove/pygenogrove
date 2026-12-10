@@ -441,6 +441,36 @@ def test_edges_reject_grove_view_key(tmp_path):
     _assert_rejected(g, a, view_key)
 
 
+def test_ownership_check_follows_later_mutations():
+    """The first check caches the live keys; inserts, remove_key() and
+    compact() after it must keep the answer right."""
+    pg = _pg()
+    g, a, b = _two_keys(pg)
+    g.add_edge(a, b)  # first check: builds the cache
+
+    c = g.insert("chr1", pg.GenomicCoordinate(".", 500, 600))
+    bulk = g.insert_bulk(
+        "chr2", [(pg.GenomicCoordinate(".", i * 100, i * 100 + 50), {"i": i}) for i in range(20)])
+    ext = g.add_external_key(pg.GenomicCoordinate(".", 900, 950))
+    g.add_edge(a, c)
+    g.add_edge(c, bulk[-1])
+    g.add_edge(bulk[0], ext)
+    g.link_if([a, c, bulk[5], ext], lambda s, t: False)
+    assert g.edge_count() == 4
+
+    assert g.remove_key("chr2", bulk[7])
+    with pytest.raises(ValueError, match="not a live key"):
+        g.add_edge(a, bulk[7])
+    with pytest.raises(ValueError, match="not a live key"):
+        g.link_if([a, bulk[7]], lambda s, t: True)
+
+    g.compact()  # indexed keys move; only re-queried keys are valid
+    fresh = list(g.intersect(pg.GenomicCoordinate(".", 0, 10_000), "chr2"))
+    assert len(fresh) == 19
+    g.add_edge(fresh[1], ext)
+    assert g.has_edge(fresh[1], ext)
+
+
 def test_link_if_accepts_external_keys():
     pg = _pg()
     g, a, _ = _two_keys(pg)

@@ -113,22 +113,6 @@ def test_empty_attributes_map(tmp_path):
     assert out.format == pg.GffFormat.GFF3
 
 
-def test_preserves_embedded_nul_in_attributes(tmp_path):
-    """Attribute keys/values go through length-prefixed strings, so embedded
-    NULs survive. Mirrors gffEntrySerialization::preservesEmbeddedNulInAttributes."""
-    pg = _pg()
-    e = pg.GffEntry("chr1", 5, 10, "feature")
-    e.attributes = {"k\x00ey": ["va\x00lue"]}
-    g = pg.GffGrove(3)
-    g.insert("chr1", pg.GenomicCoordinate(".", 5, 10), e)
-
-    restored = _roundtrip(pg, tmp_path, g)
-    out = _only(restored, 7, 7)
-    attrs = dict(out.attributes)
-    assert attrs == {"k\x00ey": ["va\x00lue"]}
-    assert len(list(attrs.values())[0][0]) == 6
-
-
 def test_grove_round_trip(tmp_path):
     """End-to-end multi-entry grove round-trip. Mirrors gffEntrySerialization::groveRoundTrip."""
     pg = _pg()

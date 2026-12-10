@@ -147,6 +147,20 @@ def test_invalid_line_raises_by_default(tmp_path):
         list(pg.GffReader(_write(tmp_path / "bad.gff3", bad)))
 
 
+def test_nul_in_attributes_is_invalid_line(tmp_path):
+    """A NUL in column 9 makes the line invalid: raises, or is skipped."""
+    pg = _pg()
+    bad = [
+        ["chr1", "src", "gene", 1000, 2000, ".", "+", ".", "ID=g1"],
+        ["chr2", "src", "gene", 3000, 4000, ".", "-", ".", "ID=g\x002"],
+    ]
+    path = _write(tmp_path / "nul.gff3", bad)
+    with pytest.raises(RuntimeError):
+        list(pg.GffReader(path))
+    entries = list(pg.GffReader(path, skip_invalid_lines=True))
+    assert [e.seqid for e in entries] == ["chr1"]
+
+
 def test_skip_invalid_lines(tmp_path):
     """With skip_invalid_lines=True, malformed lines are skipped."""
     pg = _pg()
