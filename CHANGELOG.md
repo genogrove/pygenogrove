@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Tests for binding code no test ran**: `__repr__` of nine entry types, write and open failures, `VcfEntry.to_coordinate` without a reference span, `GffReader.get_error_message`, and a reader getter called during a read on another thread. ([#140](https://github.com/genogrove/pygenogrove/issues/140), [#141](https://github.com/genogrove/pygenogrove/pull/141))
+- **Tests for binding code no test ran**: `__repr__` of nine classes, write and open failures, `VcfEntry.to_coordinate` without a reference span, `GffReader.get_error_message`, and a reader getter called during a read on another thread. ([#140](https://github.com/genogrove/pygenogrove/issues/140), [#141](https://github.com/genogrove/pygenogrove/pull/141))
 - **`get_index_names()` on the eager groves**: `Grove`, `BedGrove`, `GffGrove`, `NumericGrove` and `KmerGrove` list the names of the indices (e.g. chromosomes) they hold, in unspecified order, matching `GroveView.get_index_names()`. ([#118](https://github.com/genogrove/pygenogrove/issues/118), [#124](https://github.com/genogrove/pygenogrove/pull/124))
 
 ### Changed
