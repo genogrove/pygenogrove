@@ -56,6 +56,9 @@ jobs:
   coverage:
     name: coverage
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write  # the coverage comment
 
     steps:
       - name: Checkout (with genogrove submodule)
@@ -105,8 +108,22 @@ jobs:
         run: |
           diff-cover coverage.xml \
             --compare-branch "origin/$BASE_REF" \
-            --format markdown:diff-coverage.md
+            --format markdown:diff-coverage.md,json:diff-coverage.json
           cat diff-coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment, updated on each push. A PR from a fork has a read-only
+      # token, so it gets the job summary only.
+      - name: Comment the coverage on the pull request
+        if: >-
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          python .github/scripts/coverage-comment.py \
+            coverage.xml diff-coverage.json coverage.txt > coverage-comment.md
+          gh pr comment "$PR" --edit-last --create-if-none --body-file coverage-comment.md
 
       - name: Upload coverage reports
         uses: actions/upload-artifact@v7
