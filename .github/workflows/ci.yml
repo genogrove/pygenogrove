@@ -22,12 +22,13 @@ jobs:
 
       # The genogrove C++ library (pulled in via add_subdirectory) links htslib,
       # so it must be present at configure/build time even though pygenogrove
-      # currently only binds the interval/grove surface.
+      # currently only binds the interval/grove surface. The region-query tests
+      # need bgzip and tabix (package `tabix`; part of htslib on macOS).
       - name: Install htslib (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libhts-dev
+          sudo apt-get install -y libhts-dev tabix
 
       - name: Install htslib (macOS)
         if: runner.os == 'macOS'
@@ -49,3 +50,69 @@ jobs:
 
       - name: Run tests
         run: python -m pytest tests/ -v
+
+  # Line coverage of the bindings (src/), and of the lines a PR changes.
+  # Report only: no threshold.
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout (with genogrove submodule)
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          fetch-depth: 0  # diff-cover compares with the base branch
+
+      - name: Install htslib
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhts-dev tabix
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Install coverage tools
+        run: python -m pip install --upgrade pip "gcovr>=8.3,<9" "diff-cover>=12,<13"
+
+      # The build dir (build/{wheel_tag}) is kept, so the .gcno/.gcda files
+      # are there for gcovr after the tests.
+      - name: Build and install with coverage instrumentation
+        run: >
+          python -m pip install -e ".[dev]"
+          -C cmake.build-type=Debug
+          -C cmake.define.CMAKE_CXX_FLAGS=--coverage
+
+      - name: Run tests
+        run: python -m pytest tests/ -q
+
+      - name: Coverage of src/
+        run: |
+          gcovr --root . --filter 'src/' --merge-lines --xml coverage.xml --txt coverage.txt
+          {
+            echo '## Coverage of `src/`'
+            echo '```'
+            cat coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Coverage of the changed lines
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          diff-cover coverage.xml \
+            --compare-branch "origin/$BASE_REF" \
+            --format markdown:diff-coverage.md
+          cat diff-coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: |
+            coverage.txt
+            coverage.xml
+            diff-coverage.md

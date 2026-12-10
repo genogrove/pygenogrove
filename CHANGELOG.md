@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **CI reports the line coverage of the bindings.** A new `coverage` job builds the extension with `--coverage`, runs the tests and reports the line coverage of `src/` (gcovr) and, on a pull request, of the lines it changes (diff-cover). Report only, no threshold. The Ubuntu jobs now install `tabix`, so the 8 region-query tests of the readers no longer skip there. ([#137](https://github.com/genogrove/pygenogrove/pull/137))
 - **Bundled genogrove bumped to
   [v0.27.2](https://github.com/genogrove/genogrove/releases/tag/v0.27.2)** (from
   v0.27.1). An allocation failure during an internal node split no longer frees a
