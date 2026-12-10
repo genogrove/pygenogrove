@@ -15,17 +15,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **CI reports the line coverage of the bindings.** A new `coverage` job builds the extension with `--coverage`, runs the tests and reports the line coverage of `src/` (gcovr) and, on a pull request, of the lines it changes (diff-cover). Report only, no threshold. The Ubuntu jobs now install `tabix`, so the 8 region-query tests of the readers no longer skip there. ([#137](https://github.com/genogrove/pygenogrove/pull/137))
 - **Bundled genogrove bumped to
-  [v0.27.2](https://github.com/genogrove/genogrove/releases/tag/v0.27.2)** (from
+  [v0.28.0](https://github.com/genogrove/genogrove/releases/tag/v0.28.0)** (from
   v0.27.1). An allocation failure during an internal node split no longer frees a
   subtree, and `len(grove)` stays correct when a single-value `insert` raises. After
-  any insert that raises, discard the grove. ([#134](https://github.com/genogrove/pygenogrove/pull/134))
+  any insert that raises, discard the grove. `intersect` on interval keys skips
+  subtrees that end before the query (same results, same order), `insert_bulk` no
+  longer copies each payload, and a grove without edges serializes faster.
+  `FiletypeDetector` reports `*.gff3` / `*.gff3.gz` as `Filetype.GFF` (was `UNKNOWN`).
+  `GroveView` rejects a file whose trees are not stored one after the other.
+  ([#134](https://github.com/genogrove/pygenogrove/pull/134), [#136](https://github.com/genogrove/pygenogrove/pull/136))
+- **Breaking: a `GffGrove` `.gg` file written by an earlier version can no longer be
+  read.** genogrove v0.28.0 stores the attributes of a `GffEntry` as one block. An old
+  file is not recognised as old: it can fail to load or load with wrong attributes, so
+  re-create it. `Grove`, `BedGrove`, `NumericGrove` and `KmerGrove` files are not
+  affected. ([#136](https://github.com/genogrove/pygenogrove/pull/136))
+- **`GffEntry.attributes` rejects a NUL character and drops empty lists.** Assigning a
+  key or value that contains `\0` raises `ValueError` (it used to be stored), and
+  `GffReader` treats a line with a NUL in column 9 as invalid. A key assigned an empty
+  list (`{"tag": []}`) is not stored. The limit of 4096 attribute values per record on
+  `serialize` is gone. ([#136](https://github.com/genogrove/pygenogrove/pull/136))
 
 ### Fixed
 
 - **`add_edge`, `link_if` and `link_with` accepted keys the grove does not own**: a key of
   another grove (or a `GroveView`), or one removed with `remove_key`, was stored in the
   graph and could be read after its storage was freed. They now raise `ValueError`. The
-  check scans the grove, so each `add_edge` call costs O(n). ([#126](https://github.com/genogrove/pygenogrove/issues/126), [#134](https://github.com/genogrove/pygenogrove/pull/134))
+  first check scans the grove (O(n)); later ones are O(1). ([#126](https://github.com/genogrove/pygenogrove/issues/126), [#134](https://github.com/genogrove/pygenogrove/pull/134))
 
 - **Sphinx autodoc rejected the overloaded `insert` / `insert_bulk` docstrings**: on `BedGrove` and `GffGrove`, pybind11 3.x leaves each overload's body indented, so the numpy section titles raised `Unexpected section title`. The docstrings are now dedented before registration. ([#116](https://github.com/genogrove/pygenogrove/issues/116), [#125](https://github.com/genogrove/pygenogrove/pull/125))
 - **`example.py` crashed with `IndexError` in its BED section**: the 2-arg `BedGrove.insert` gives the peaks a strand-aware key, but the example queried with `'.'`, which matches only `'.'`. It now queries with the `'*'` wildcard. The README is cut to install, one Quick Start example and a link to the [documentation](https://genogrove.readthedocs.io). ([#123](https://github.com/genogrove/pygenogrove/pull/123))
