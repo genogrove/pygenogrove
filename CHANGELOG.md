@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The CI coverage job measured too little.** With gcov and gcovr, a lambda inside a template with several instantiations (most of the binding code) had no hits or no line records, although the tests run it. The job now builds with clang and reports with `llvm-cov`; the artifact holds `coverage.txt`, `coverage.lcov` and `diff-coverage.md`. ([#139](https://github.com/genogrove/pygenogrove/pull/139))
 - **`add_edge`, `link_if` and `link_with` accepted keys the grove does not own**: a key of
   another grove (or a `GroveView`), or one removed with `remove_key`, was stored in the
   graph and could be read after its storage was freed. They now raise `ValueError`. The

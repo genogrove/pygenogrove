@@ -52,10 +52,15 @@ jobs:
         run: python -m pytest tests/ -v
 
   # Line coverage of the bindings (src/), and of the lines a PR changes.
-  # Report only: no threshold.
+  # Report only: no threshold. Clang source-based coverage, because gcov with
+  # gcovr under-reports lambdas inside templates with several instantiations,
+  # which is most of the binding code.
   coverage:
     name: coverage
     runs-on: ubuntu-24.04
+    env:
+      CC: clang-18
+      CXX: clang++-18
 
     steps:
       - name: Checkout (with genogrove submodule)
@@ -64,10 +69,10 @@ jobs:
           submodules: recursive
           fetch-depth: 0  # diff-cover compares with the base branch
 
-      - name: Install htslib
+      - name: Install htslib and LLVM
         run: |
           sudo apt-get update
-          sudo apt-get install -y libhts-dev tabix
+          sudo apt-get install -y libhts-dev tabix clang-18 llvm-18
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -75,22 +80,26 @@ jobs:
           python-version: "3.13"
 
       - name: Install coverage tools
-        run: python -m pip install --upgrade pip "gcovr>=8.3,<9" "diff-cover>=12,<13"
+        run: python -m pip install --upgrade pip "diff-cover>=12,<13"
 
-      # The build dir (build/{wheel_tag}) is kept, so the .gcno/.gcda files
-      # are there for gcovr after the tests.
+      # Debug: a non-Debug pybind11 build adds LTO and strips the module.
       - name: Build and install with coverage instrumentation
         run: >
           python -m pip install -e ".[dev]"
           -C cmake.build-type=Debug
-          -C cmake.define.CMAKE_CXX_FLAGS=--coverage
+          -C "cmake.define.CMAKE_CXX_FLAGS=-fprofile-instr-generate -fcoverage-mapping"
 
       - name: Run tests
+        env:
+          LLVM_PROFILE_FILE: ${{ github.workspace }}/profraw/%p.profraw
         run: python -m pytest tests/ -q
 
       - name: Coverage of src/
         run: |
-          gcovr --root . --filter 'src/' --merge-lines --xml coverage.xml --txt coverage.txt
+          llvm-profdata-18 merge -sparse profraw/*.profraw -o coverage.profdata
+          module=$(python -c "import pygenogrove; print(pygenogrove.__file__)")
+          llvm-cov-18 report "$module" -instr-profile=coverage.profdata "$PWD/src" > coverage.txt
+          llvm-cov-18 export "$module" -instr-profile=coverage.profdata -format=lcov "$PWD/src" > coverage.lcov
           {
             echo '## Coverage of `src/`'
             echo '```'
@@ -103,7 +112,7 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          diff-cover coverage.xml \
+          diff-cover coverage.lcov \
             --compare-branch "origin/$BASE_REF" \
             --format markdown:diff-coverage.md
           cat diff-coverage.md >> "$GITHUB_STEP_SUMMARY"
@@ -114,5 +123,5 @@ jobs:
           name: coverage
           path: |
             coverage.txt
-            coverage.xml
+            coverage.lcov
             diff-coverage.md
