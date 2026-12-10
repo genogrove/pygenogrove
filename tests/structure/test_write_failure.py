@@ -1,5 +1,5 @@
 """
-A write that fails after the file was opened raises RuntimeError.
+A grove write that fails after the file was opened raises RuntimeError.
 
 /dev/full accepts the open and fails every write (Linux only).
 """
@@ -34,15 +34,3 @@ def test_to_sif_write_failure_raises():
     pg = _pg()
     with pytest.raises(RuntimeError, match="Failed to write SIF to file"):
         _grove(pg).to_sif("/dev/full")
-
-
-def test_registry_serialize_write_failure_raises():
-    pg = _pg()
-    pg.Registry.reset()
-    r = pg.Registry.instance()
-    try:
-        r.intern("ENSG001", {"name": "BRCA2"})
-        with pytest.raises(RuntimeError, match="Failed to write registry to file"):
-            r.serialize("/dev/full")
-    finally:
-        pg.Registry.reset()

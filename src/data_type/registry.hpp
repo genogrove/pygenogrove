@@ -102,7 +102,7 @@ bind_registry(py::module_& m, const char* name) {
                         "Failed to open file for writing: " + path);
                 }
                 r.serialize(os);
-                os.flush();  // a failed write shows only at flush
+                os.close();  // a failed write can show only here
                 if (!os) {
                     throw std::runtime_error(
                         "Failed to write registry to file: " + path);

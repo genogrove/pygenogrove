@@ -99,23 +99,36 @@ def test_entry_repr():
 
 def test_getter_during_read_raises(tmp_path):
     """A getter called while another thread is inside __next__ raises."""
+    import os
     import threading
+    import time
 
     pg = _pg()
-    fa = tmp_path / "big.fa"
-    fa.write_text(">big\n" + "ACGT" * (16 << 20) + "\n")  # 64 MB: a read long enough to overlap
-    for _ in range(5):
-        reader = pg.FastaReader(str(fa))
-        t = threading.Thread(target=next, args=(reader,))
-        t.start()
-        busy = False
-        while t.is_alive() and not busy:
+    fifo = tmp_path / "in.fa"
+    os.mkfifo(fifo)
+    w = os.open(fifo, os.O_RDWR)  # keeps the read blocked until we write
+    reader = pg.FastaReader(str(fifo))
+    errors = []
+
+    def read():
+        try:
+            next(reader)
+        except BaseException as exc:
+            errors.append(exc)
+
+    t = threading.Thread(target=read)
+    t.start()
+    try:
+        deadline = time.monotonic() + 30
+        while True:
             try:
                 reader.get_error_message()
             except RuntimeError as exc:
                 assert "concurrently with __next__" in str(exc)
-                busy = True
-        t.join()
-        if busy:
-            return
-    pytest.fail("no getter call overlapped a read")
+                break
+            assert time.monotonic() < deadline, "the read never started"
+    finally:
+        os.write(w, b">s\nACGT\n")
+        os.close(w)
+        t.join(30)
+    assert not t.is_alive() and not errors
