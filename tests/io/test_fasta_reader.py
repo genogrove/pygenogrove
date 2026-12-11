@@ -98,7 +98,8 @@ def test_entry_repr():
 
 
 def test_getter_during_read_raises(tmp_path):
-    """A getter called while another thread is inside __next__ raises."""
+    """A getter or a second __next__ called while another thread is inside
+    __next__ raises. The guard is shared by all readers."""
     import os
     import threading
     import time
@@ -127,6 +128,8 @@ def test_getter_during_read_raises(tmp_path):
                 assert "concurrently with __next__" in str(exc)
                 break
             assert time.monotonic() < deadline, "the read never started"
+        with pytest.raises(RuntimeError, match="__next__ called concurrently"):
+            next(reader)
     finally:
         os.write(w, b">s\nACGT\n")
         os.close(w)
