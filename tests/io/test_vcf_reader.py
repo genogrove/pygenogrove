@@ -111,6 +111,31 @@ def test_samples_and_genotypes(tmp_path):
     assert b.samples[0].gt_string() == "0/0"
     assert b.samples[1].gt_string() == "./."     # missing genotype
 
+    assert a.samples[0].gt_alleles == [0, 1]
+    assert a.samples[1].gt_alleles == [1, 1]
+    assert b.samples[1].gt_alleles == [-1, -1]   # '.' is -1
+    assert all(s.has_gt for s in a.samples + b.samples)
+
+
+def test_sample_without_gt(tmp_path):
+    """A record whose FORMAT has no GT: has_gt is False, gt_alleles is empty."""
+    pg = _pg()
+    path = tmp_path / "nogt.vcf"
+    path.write_text("\n".join([
+        "##fileformat=VCFv4.2",
+        "##contig=<ID=chr1,length=1000>",
+        '##FORMAT=<ID=DP,Number=1,Type=Integer,Description="Read Depth">',
+        "\t".join(["#CHROM", "POS", "ID", "REF", "ALT", "QUAL", "FILTER",
+                   "INFO", "FORMAT", "S1"]),
+        "\t".join(["chr1", "100", ".", "A", "G", ".", ".", ".", "DP", "20"]),
+        "",
+    ]))
+    sample = next(iter(pg.VcfReader(str(path)))).samples[0]
+    assert sample.has_gt is False
+    assert sample.gt_alleles == []
+    assert sample.gt_string() == ""
+    assert sample.fields["DP"] == [20]
+
 
 def test_sites_only_skips_samples(tmp_path):
     pg = _pg()

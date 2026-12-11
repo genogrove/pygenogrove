@@ -91,3 +91,20 @@ def test_keys_keep_grove_alive():
     del g
     gc.collect()
     assert key.value.value == 5
+
+
+def test_query_keys_keep_grove_alive():
+    pg = _pg()
+    g = pg.NumericGrove(3)
+    g.insert("ids", pg.Numeric(5))
+    keys = list(g.intersect(pg.Numeric(5), "ids"))
+    del g
+    gc.collect()
+    assert keys[0].value.value == 5
+
+
+def test_intersect_on_empty_grove():
+    pg = _pg()
+    g = pg.NumericGrove(3)
+    assert len(g.intersect(pg.Numeric(1))) == 0
+    assert len(g.intersect(pg.Numeric(1), "ids")) == 0

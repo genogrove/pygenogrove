@@ -55,6 +55,31 @@ def test_alignment_flags(tmp_path):
     assert a1.flags.value() == 0 and a2.flags.value() == 16
 
 
+_PREDICATES = {
+    "is_paired": "PAIRED",
+    "is_proper_pair": "PROPER_PAIR",
+    "is_unmapped": "UNMAPPED",
+    "is_mate_unmapped": "MATE_UNMAPPED",
+    "is_reverse": "REVERSE",
+    "is_mate_reverse": "MATE_REVERSE",
+    "is_read1": "READ1",
+    "is_read2": "READ2",
+    "is_secondary": "SECONDARY",
+    "is_qc_fail": "QCFAIL",
+    "is_duplicate": "DUPLICATE",
+    "is_supplementary": "SUPPLEMENTARY",
+}
+
+
+@pytest.mark.parametrize("predicate, flag", sorted(_PREDICATES.items()))
+def test_flag_predicates(predicate, flag):
+    """Each predicate is true for its own FLAG bit and for no other."""
+    pg = _pg()
+    for name in _PREDICATES.values():
+        flags = pg.AlignmentFlags(getattr(pg.SamFlags, name))
+        assert getattr(flags, predicate)() is (name == flag)
+
+
 def test_to_coordinate_strand_aware(tmp_path):
     pg = _pg()
     a1, a2 = list(pg.BamReader(_sam(tmp_path)))
