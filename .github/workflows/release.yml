@@ -1,8 +1,8 @@
 name: Release
 
 # Build wheels + sdist on every version tag, then publish to PyPI via Trusted
-# Publishing (OIDC — no API tokens). workflow_dispatch allows a manual run to
-# (re)publish whatever version is in pyproject.toml on the chosen ref.
+# Publishing (OIDC — no API tokens). A manual run (workflow_dispatch) builds
+# the wheels and the sdist of the chosen ref and does not publish.
 on:
   push:
     tags: ["v*"]
@@ -46,6 +46,16 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+
+      # publish needs this job, so a wrong tag cannot reach PyPI.
+      - name: Tag matches the version in pyproject.toml
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME, but pyproject.toml has version $version"
+            exit 1
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v6
