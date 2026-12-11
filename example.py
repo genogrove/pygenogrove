@@ -14,7 +14,7 @@ try:
 except ImportError:
     print("Error: pygenogrove module not found.")
     print("Install it first:")
-    print("  pip install pygenogrove    # or, from a checkout: pip install .")
+    print("  pip install pygenogrove")
     sys.exit(1)
 
 

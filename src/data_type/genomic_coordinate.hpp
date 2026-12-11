@@ -79,7 +79,9 @@ inline void bind_genomic_coordinate(py::module_& m) {
 
                  Same warning as set_range: do NOT call this on a coordinate
                  already inserted into a Grove — strand participates in B+ tree
-                 ordering, so mutating a stored key corrupts it silently.
+                 ordering, so mutating a stored key corrupts it silently. The
+                 hash changes too, so do not mutate a coordinate that is a dict
+                 key or in a set.
              )pbdoc")
         .def("__str__", &gdt::genomic_coordinate::to_string)
         .def("__repr__", [](const gdt::genomic_coordinate& c) {
