@@ -56,18 +56,30 @@ inline void bind_sam_entry(py::module_& m) {
         .def("value", &gio::alignment_flags::value, "Raw 16-bit FLAG value.")
         .def("has_flag", &gio::alignment_flags::has_flag, py::arg("flag"),
              "Whether a specific FLAG bit (see SamFlags) is set.")
-        .def("is_paired", &gio::alignment_flags::is_paired)
-        .def("is_proper_pair", &gio::alignment_flags::is_proper_pair)
-        .def("is_unmapped", &gio::alignment_flags::is_unmapped)
-        .def("is_mate_unmapped", &gio::alignment_flags::is_mate_unmapped)
-        .def("is_reverse", &gio::alignment_flags::is_reverse)
-        .def("is_mate_reverse", &gio::alignment_flags::is_mate_reverse)
-        .def("is_read1", &gio::alignment_flags::is_read1)
-        .def("is_read2", &gio::alignment_flags::is_read2)
-        .def("is_secondary", &gio::alignment_flags::is_secondary)
-        .def("is_qc_fail", &gio::alignment_flags::is_qc_fail)
-        .def("is_duplicate", &gio::alignment_flags::is_duplicate)
-        .def("is_supplementary", &gio::alignment_flags::is_supplementary)
+        .def("is_paired", &gio::alignment_flags::is_paired,
+             "The read is one of a pair (0x1).")
+        .def("is_proper_pair", &gio::alignment_flags::is_proper_pair,
+             "Both reads of the pair are aligned as expected (0x2).")
+        .def("is_unmapped", &gio::alignment_flags::is_unmapped,
+             "The read is unmapped (0x4).")
+        .def("is_mate_unmapped", &gio::alignment_flags::is_mate_unmapped,
+             "The mate is unmapped (0x8).")
+        .def("is_reverse", &gio::alignment_flags::is_reverse,
+             "The read is on the reverse strand (0x10).")
+        .def("is_mate_reverse", &gio::alignment_flags::is_mate_reverse,
+             "The mate is on the reverse strand (0x20).")
+        .def("is_read1", &gio::alignment_flags::is_read1,
+             "First read of the pair (0x40).")
+        .def("is_read2", &gio::alignment_flags::is_read2,
+             "Second read of the pair (0x80).")
+        .def("is_secondary", &gio::alignment_flags::is_secondary,
+             "Secondary alignment (0x100).")
+        .def("is_qc_fail", &gio::alignment_flags::is_qc_fail,
+             "The read failed quality checks (0x200).")
+        .def("is_duplicate", &gio::alignment_flags::is_duplicate,
+             "PCR or optical duplicate (0x400).")
+        .def("is_supplementary", &gio::alignment_flags::is_supplementary,
+             "Supplementary alignment (0x800).")
         .def("__repr__", [](const gio::alignment_flags& f) {
             return "AlignmentFlags(" + std::to_string(f.value()) + ")";
         });
