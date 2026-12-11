@@ -166,6 +166,16 @@ def test_entry_deriving_insert_takes_strand_from_bed6():
     assert g.insert("chr1", minus).value == pg.GenomicCoordinate("-", 0, 99)
     assert g.insert("chr1", no_strand).value == pg.GenomicCoordinate(".", 0, 99)
 
+    unknown = pg.BedEntry("chr1", 0, 100)
+    unknown.strand = "?"
+    with pytest.raises(ValueError, match="strand"):
+        g.insert("chr1", unknown)
+    assert len(g) == 3
+    entries = [pg.BedEntry("chr1", 200, 300), unknown, pg.BedEntry("chr1", 400, 500)]
+    with pytest.raises(ValueError, match="strand"):
+        g.insert_bulk("chr1", entries)
+    assert len(g) == 3
+
 
 def test_entry_deriving_insert_takes_strand_from_gff():
     pg = _pg()

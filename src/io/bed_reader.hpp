@@ -133,7 +133,8 @@ inline void bind_bed_entry(py::module_& m) {
              R"pbdoc(
                  Derive the GenomicCoordinate key (strand from BED6, else '.';
                  0-based half-open [start, end) -> closed [start, end-1]).
-                 Raises ValueError if end <= start.
+                 Raises ValueError if end <= start or the strand is not one
+                 of '+', '-', '.', '*'.
              )pbdoc")
         .def("__repr__", [](const gio::bed_entry& e) {
             return "BedEntry(chrom='" + e.chrom + "', start=" +

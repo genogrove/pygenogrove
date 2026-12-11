@@ -52,6 +52,10 @@ void bind_key(py::module_& m, const char* name) {
         .def(py::self == py::self)
         .def(py::self < py::self)
         .def(py::self > py::self)
+        .def("__le__", [](const key_t& a, const key_t& b) { return !(a > b); },
+             py::is_operator())
+        .def("__ge__", [](const key_t& a, const key_t& b) { return !(a < b); },
+             py::is_operator())
         .def("__hash__", [](const key_t& k) { return std::hash<KeyT>{}(k.get_value()); });
 
     // Every grove carries a payload (the universal Grove's is JSON; BedKey/GffKey
