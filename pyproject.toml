@@ -1,5 +1,5 @@
 [build-system]
-requires = ["scikit-build-core>=0.11.3"]
+requires = ["scikit-build-core>=0.11.3", "pybind11>=3.1,<4"]
 build-backend = "scikit_build_core.build"
 
 [project]
@@ -57,8 +57,10 @@ sdist.include = ["external/genogrove/**"]
 build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
 skip = "*musllinux*"
 build-verbosity = 1
-# Smoke-test every built wheel: it imports and reports both versions.
-test-command = "python -c \"import pygenogrove; print(pygenogrove.__version__, pygenogrove.__genogrove_version__)\""
+# Run the test suite against every built wheel, on a copy outside the checkout.
+test-requires = "pytest"
+test-sources = ["tests"]
+test-command = "pytest -rs tests"
 
 [tool.cibuildwheel.linux]
 # manylinux_2_28 (AlmaLinux 8): its GCC toolset is new enough for the C++20 build.
