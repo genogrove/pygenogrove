@@ -8,6 +8,7 @@
 #pragma once
 
 #include <pybind11/pybind11.h>
+#include <pybind11/stl/filesystem.h>
 #include <pybind11/stl.h>  // std::tuple -> Python tuple
 
 #include <string>
@@ -45,8 +46,8 @@ inline void bind_filetype_detector(py::module_& m) {
     )pbdoc")
         .def(py::init<>())
         .def_static("detect_filetype",
-             [](const std::string& path) {
-                 return gio::filetype_detector::detect_filetype(path);  // std::string -> fs::path
+             [](const std::filesystem::path& path) {
+                 return gio::filetype_detector::detect_filetype(path);
              },
              py::arg("path"),
              R"pbdoc(

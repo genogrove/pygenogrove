@@ -12,6 +12,7 @@
 #pragma once
 
 #include <pybind11/pybind11.h>
+#include <pybind11/stl/filesystem.h>
 #include <pybind11/stl.h>  // std::optional<id> -> int | None
 
 #include <fstream>
@@ -95,17 +96,17 @@ bind_registry(py::module_& m, const char* name) {
                    "equivalent to instance().clear()).");
 
     cls.def("serialize",
-            [](const reg_t& r, const std::string& path) {
+            [](const reg_t& r, const std::filesystem::path& path) {
                 std::ofstream os(path, std::ios::binary);
                 if (!os) {
                     throw std::runtime_error(
-                        "Failed to open file for writing: " + path);
+                        "Failed to open file for writing: " + path.string());
                 }
                 r.serialize(os);
                 os.close();  // a failed write can show only here
                 if (!os) {
                     throw std::runtime_error(
-                        "Failed to write registry to file: " + path);
+                        "Failed to write registry to file: " + path.string());
                 }
             },
             py::arg("path"),
@@ -115,11 +116,11 @@ bind_registry(py::module_& m, const char* name) {
             py::call_guard<py::gil_scoped_release>(),
             "Serialize the registry's (key, payload) entries to a binary file.")
        .def_static("deserialize",
-            [](const std::string& path) -> reg_t& {
+            [](const std::filesystem::path& path) -> reg_t& {
                 std::ifstream is(path, std::ios::binary);
                 if (!is) {
                     throw std::runtime_error(
-                        "Failed to open file for reading: " + path);
+                        "Failed to open file for reading: " + path.string());
                 }
                 return reg_t::deserialize(is);
             },

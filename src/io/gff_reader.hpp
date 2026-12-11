@@ -13,6 +13,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
 
 #include <map>
 #include <stdexcept>
@@ -164,7 +165,7 @@ inline void bind_gff_reader(py::module_& m) {
 
         Parameters
         ----------
-        path : str
+        path : str or os.PathLike
             Path to the GFF/GTF file. A missing/unreadable file raises an exception.
         skip_invalid_lines : bool, optional
             Controls handling of malformed records *after the first*. If False
@@ -180,7 +181,7 @@ inline void bind_gff_reader(py::module_& m) {
             the region are yielded; requires a bgzip-compressed, tabix-indexed
             file. Empty (default) streams the whole file.
     )pbdoc")
-        .def(py::init([](const std::string& path, bool skip_invalid_lines,
+        .def(py::init([](const std::filesystem::path& path, bool skip_invalid_lines,
                          bool validate_gtf, const std::string& region) {
                  gio::gff_reader_options opts;
                  opts.skip_invalid_lines = skip_invalid_lines;

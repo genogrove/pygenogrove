@@ -14,6 +14,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
 
 #include <optional>
 #include <string>
@@ -164,7 +165,7 @@ inline void bind_bed_reader(py::module_& m) {
 
         Parameters
         ----------
-        path : str
+        path : str or os.PathLike
             Path to the BED file. A missing/unreadable file raises an exception.
         skip_invalid_lines : bool, optional
             Controls handling of malformed records *after the first*. If False
@@ -179,7 +180,7 @@ inline void bind_bed_reader(py::module_& m) {
             region are yielded; requires a bgzip-compressed, tabix-indexed file.
             Empty (default) streams the whole file.
     )pbdoc")
-        .def(py::init([](const std::string& path, bool skip_invalid_lines,
+        .def(py::init([](const std::filesystem::path& path, bool skip_invalid_lines,
                          const std::string& region) {
                  gio::bed_reader_options opts;
                  opts.skip_invalid_lines = skip_invalid_lines;

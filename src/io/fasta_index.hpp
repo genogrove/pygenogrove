@@ -10,6 +10,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>  // std::vector<std::string> -> Python list
+#include <pybind11/stl/filesystem.h>
 
 #include <cstddef>
 #include <mutex>
@@ -50,7 +51,7 @@ inline void bind_fasta_index(py::module_& m) {
         Non-copyable; the underlying htslib handle is closed when the object is
         garbage-collected.
     )pbdoc")
-        .def(py::init([](const std::string& path) {
+        .def(py::init([](const std::filesystem::path& path) {
                  // fai_load() is not thread-safe: serialize construction. Release the
                  // GIL only for the load; pybind11 registers the instance after this
                  // returns and needs it held.

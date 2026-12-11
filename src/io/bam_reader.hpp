@@ -16,6 +16,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
 
 #include <cstdint>
 #include <memory>
@@ -170,7 +171,7 @@ inline void bind_bam_reader(py::module_& m) {
 
         Parameters
         ----------
-        path : str
+        path : str or os.PathLike
             Path to the SAM/BAM file. A missing/unreadable file raises.
         skip_unmapped : bool, optional
             Skip unmapped reads (default True).
@@ -179,7 +180,7 @@ inline void bind_bam_reader(py::module_& m) {
         min_mapq : int, optional
             Minimum mapping quality; reads below it are skipped (0 = no filter).
     )pbdoc")
-        .def(py::init([](const std::string& path, bool skip_unmapped,
+        .def(py::init([](const std::filesystem::path& path, bool skip_unmapped,
                          bool skip_secondary, bool skip_supplementary,
                          bool skip_qc_fail, bool skip_duplicates,
                          uint8_t min_mapq) {

@@ -101,6 +101,17 @@ inline void bind_genomic_coordinate(py::module_& m) {
         .def("__hash__", [](const gdt::genomic_coordinate& c) {
             return std::hash<gdt::genomic_coordinate>{}(c);
         })
+        .def("__copy__", [](const gdt::genomic_coordinate& c) { return c; })
+        .def("__deepcopy__", [](const gdt::genomic_coordinate& c, py::dict) { return c; },
+             py::arg("memo"))
+        .def(py::pickle(
+            [](const gdt::genomic_coordinate& c) {
+                return py::make_tuple(c.get_strand(), c.get_start(), c.get_end());
+            },
+            [](py::tuple t) {
+                return gdt::genomic_coordinate(t[0].cast<char>(), t[1].cast<size_t>(),
+                                               t[2].cast<size_t>());
+            }))
         .def_static("overlaps", &gdt::genomic_coordinate::overlaps,
                    py::arg("a"),
                    py::arg("b"),

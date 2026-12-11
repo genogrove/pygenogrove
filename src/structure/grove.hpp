@@ -20,6 +20,7 @@
 #include <pybind11/functional.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
 
 #include <algorithm>
 #include <functional>
@@ -863,17 +864,17 @@ void bind_grove(py::module_& m, const char* grove_name,
 
     // ---- Serialization (zlib-compressed .gg binary) ----
     cls.def("serialize",
-            [](const grove_t& g, const std::string& path) {
+            [](const grove_t& g, const std::filesystem::path& path) {
                 std::ofstream os(path, std::ios::binary);
                 if (!os) {
                     throw std::runtime_error(
-                        "Failed to open file for writing: " + path);
+                        "Failed to open file for writing: " + path.string());
                 }
                 g.serialize(os);
                 os.close();  // a failed write can show only here
                 if (!os) {
                     throw std::runtime_error(
-                        "Failed to write grove to file: " + path);
+                        "Failed to write grove to file: " + path.string());
                 }
             },
             py::arg("path"),
@@ -885,17 +886,17 @@ void bind_grove(py::module_& m, const char* grove_name,
                 to a zlib-compressed binary file at the given path.
             )pbdoc")
        .def("to_sif",
-            [](const grove_t& g, const std::string& path) {
+            [](const grove_t& g, const std::filesystem::path& path) {
                 std::ofstream os(path);
                 if (!os) {
                     throw std::runtime_error(
-                        "Failed to open file for writing: " + path);
+                        "Failed to open file for writing: " + path.string());
                 }
                 g.grove_to_sif(os);
                 os.close();  // a failed write can show only here
                 if (!os) {
                     throw std::runtime_error(
-                        "Failed to write SIF to file: " + path);
+                        "Failed to write SIF to file: " + path.string());
                 }
             },
             py::arg("path"),
@@ -911,11 +912,11 @@ void bind_grove(py::module_& m, const char* grove_name,
                 Note: line and index iteration order are not stable across runs.
             )pbdoc")
        .def_static("deserialize",
-            [](const std::string& path) {
+            [](const std::filesystem::path& path) {
                 std::ifstream is(path, std::ios::binary);
                 if (!is) {
                     throw std::runtime_error(
-                        "Failed to open file for reading: " + path);
+                        "Failed to open file for reading: " + path.string());
                 }
                 return grove_t::deserialize(is);
             },
