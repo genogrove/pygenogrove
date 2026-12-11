@@ -215,7 +215,31 @@ void bind_grove(py::module_& m, const char* grove_name,
                  return names;
              },
              "list[str] of every index (e.g. chromosome) name, in unspecified order "
-             "(mirrors GroveView.get_index_names()).");
+             "(mirrors GroveView.get_index_names()).")
+        .def("keys",
+             [](py::object self, const std::optional<std::string>& index) {
+                 const auto& g = self.cast<const grove_t&>();
+                 std::vector<key_t*> keys;
+                 for (const auto& [name, root] : g.get_root_nodes()) {
+                     if (index && name != *index) continue;
+                     const auto* leaf = root;
+                     while (!leaf->get_is_leaf()) leaf = leaf->get_children().front();
+                     for (; leaf != nullptr; leaf = leaf->get_next()) {
+                         keys.insert(keys.end(), leaf->get_keys().begin(),
+                                     leaf->get_keys().end());
+                     }
+                 }
+                 return pinned_key_list(keys, self);
+             },
+             py::arg("index") = py::none(),
+             R"pbdoc(
+                 keys(index=None) -> list[Key]
+
+                 Every indexed Key, in key order within an index; of one index
+                 if `index` is given (empty list if it does not exist), else of
+                 all indices in unspecified index order. Keys from
+                 add_external_key() are not included.
+             )pbdoc");
 
     // ---- Insert (every grove carries a data payload) ----
     {
