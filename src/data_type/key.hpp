@@ -32,6 +32,9 @@ void bind_key(py::module_& m, const char* name) {
         Returned by Grove.insert() and yielded by QueryResult iteration. Wraps a
         pointer into the grove's storage, so the key remains valid only as long
         as the originating Grove is alive (the key keeps the Grove alive).
+
+        Comparison and hash use the value only: two keys with equal values are
+        equal, whatever their payload and wherever they are stored.
     )pbdoc")
         .def_property_readonly(
             "value",

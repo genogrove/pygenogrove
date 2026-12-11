@@ -1,12 +1,12 @@
 # Dev toolchain for pygenogrove: GCC 13 (genogrove's tested floor), htslib,
 # and a Python with headers so pybind11 can configure.
 #
-# docker build -t pygenogrove-dev:gcc13 -f docker/gcc13-dev.Dockerfile docker
-# docker run --rm -it -v "$PWD":/src -w /src pygenogrove-dev:gcc13 bash
+# docker build -t dev-gcc13 -f docker/gcc13-dev.Dockerfile docker
+# docker run --rm -it -v "$PWD":/src -w /src dev-gcc13 bash
 #   cmake -S . -B build/linux -G Ninja && cmake --build build/linux
 #   PYTHONPATH=build/linux pytest tests/
 # (build/linux keeps clear of a host-side cache in build/.)
-# CLion: Settings > Toolchains > Docker, image pygenogrove-dev:gcc13.
+# CLion: Settings > Toolchains > Docker, image dev-gcc13.
 FROM gcc:13.3
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

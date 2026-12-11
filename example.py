@@ -5,22 +5,21 @@ Example usage of pygenogrove Python bindings.
 This script demonstrates basic operations with the Grove and GenomicCoordinate classes.
 """
 
+import os
 import sys
+import tempfile
 
 try:
     import pygenogrove as pg
 except ImportError:
     print("Error: pygenogrove module not found.")
-    print("Please build the module first:")
-    print("  cmake -S . -B build -DCMAKE_BUILD_TYPE=Release")
-    print("  cmake --build build")
-    print("\nThen add the build directory to your PYTHONPATH:")
-    print("  export PYTHONPATH=$(pwd)/build:$PYTHONPATH")
+    print("Install it first:")
+    print("  pip install pygenogrove    # or, from a checkout: pip install .")
     sys.exit(1)
 
 
-def main():
-    """Run example operations."""
+def main(workdir):
+    """Run example operations; files are written to workdir."""
     print(f"pygenogrove version: {pg.__version__}")
     print()
 
@@ -107,7 +106,7 @@ def main():
     print(f"  exon2 -> {[str(n.value) for n in gene.get_neighbors(exon2)]}")
 
     # Serialize the connected grove and read it back
-    out_path = "example_gene.gg"
+    out_path = os.path.join(workdir, "example_gene.gg")
     print(f"\nSerializing grove to {out_path} and reloading...")
     gene.serialize(out_path)
     reloaded = pg.Grove.deserialize(out_path)
@@ -134,7 +133,7 @@ def main():
         d = hit.data
         print(f"    {hit.value} -> {d.name} (score={d.score}, strand={d.strand})")
 
-    bed_path = "example_genes.gg"
+    bed_path = os.path.join(workdir, "example_genes.gg")
     print(f"\n  Serializing BedGrove to {bed_path} and reloading...")
     bed.serialize(bed_path)
     bed_reloaded = pg.BedGrove.deserialize(bed_path)
@@ -159,7 +158,7 @@ def main():
 
     # Reading a BED file with BedReader and loading it into a grove
     print("\nReading a BED file into a BedGrove with BedReader...")
-    bed_file = "example_peaks.bed"
+    bed_file = os.path.join(workdir, "example_peaks.bed")
     with open(bed_file, "w") as fh:
         fh.write("chr1\t1000\t2000\tpeakA\t100\t+\n")
         fh.write("chr1\t3000\t4000\tpeakB\t200\t-\n")
@@ -199,4 +198,5 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory() as tmp:
+        main(tmp)

@@ -50,7 +50,9 @@ inline void bind_numeric(py::module_& m) {
                  Do NOT call this on a Numeric already inserted into a Grove —
                  the value participates in B+ tree ordering, so mutating a stored
                  key silently corrupts it. Use only on values not yet inserted
-                 (e.g. queries you intend to reuse).
+                 (e.g. queries you intend to reuse). The hash changes with the
+                 value, so do not mutate a Numeric that is a dict key or in a
+                 set.
              )pbdoc")
         .def("__str__", &gdt::numeric::to_string)
         .def("__repr__", [](const gdt::numeric& n) {

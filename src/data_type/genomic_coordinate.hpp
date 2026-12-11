@@ -68,7 +68,9 @@ inline void bind_genomic_coordinate(py::module_& m) {
                  Do NOT call this on a coordinate that has already been inserted
                  into a Grove — mutating a stored key silently corrupts B+ tree
                  ordering. Use this only on coordinates not yet inserted (e.g.
-                 queries you intend to reuse).
+                 queries you intend to reuse). The hash changes with the
+                 value, so do not mutate a coordinate that is a dict key or
+                 in a set.
              )pbdoc")
         .def("set_strand", &gdt::genomic_coordinate::set_strand,
              py::arg("strand"),
