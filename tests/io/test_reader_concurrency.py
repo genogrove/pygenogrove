@@ -42,8 +42,9 @@ _READERS = {
 
 @pytest.mark.parametrize("cls", sorted(_READERS))
 def test_shared_reader_yields_each_record_once(tmp_path, cls):
-    """An overlapping __next__ raises RuntimeError instead of racing, and no
-    record is lost or duplicated."""
+    """No record is lost or duplicated. Whether calls overlap depends on
+    scheduling; the overlap is forced in
+    test_fasta_reader.py::test_getter_during_read_raises."""
     pg = _pg()
     name, header, line, field = _READERS[cls]
     path = tmp_path / name
@@ -67,7 +68,8 @@ def test_shared_reader_yields_each_record_once(tmp_path, cls):
         except BaseException as exc:  # a thread exception would otherwise only warn
             errors.append(exc)
 
-    threads = [threading.Thread(target=worker) for _ in range(4)]
+    # daemon: a reader stuck in next() must not hang the run at exit
+    threads = [threading.Thread(target=worker, daemon=True) for _ in range(4)]
     for t in threads:
         t.start()
     for t in threads:

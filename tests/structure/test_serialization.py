@@ -174,7 +174,7 @@ def test_numeric_and_kmer_reject_bad_files(tmp_path, cls):
     g.insert("chr1", pg.GenomicCoordinate(".", 100, 200))
     path = str(tmp_path / "gc.gg")
     g.serialize(path)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="key type"):
         grove_cls.deserialize(path)
 
 
