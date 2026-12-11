@@ -15,14 +15,17 @@ else()
     set(PYGENOGROVE_VERSION "0.0.0+local")
 endif()
 
-# Fetch pybind11
-include(FetchContent)
-FetchContent_Declare(
-    pybind11
-    GIT_REPOSITORY https://github.com/pybind/pybind11.git
-    GIT_TAG v3.1.0
-)
-FetchContent_MakeAvailable(pybind11)
+# pybind11: from the build environment (pyproject.toml requires it), else fetched.
+find_package(pybind11 3.1 CONFIG QUIET)
+if(NOT pybind11_FOUND)
+    include(FetchContent)
+    FetchContent_Declare(
+        pybind11
+        GIT_REPOSITORY https://github.com/pybind/pybind11.git
+        GIT_TAG v3.1.0
+    )
+    FetchContent_MakeAvailable(pybind11)
+endif()
 
 # Add genogrove library — build it as a library only. Its test/CLI/benchmark
 # targets need generated headers (e.g. config/version.hpp) and extra deps we
