@@ -122,6 +122,9 @@ def test_to_coordinate():
     assert e.to_coordinate() == pg.GenomicCoordinate("-", 100, 199)
     with pytest.raises(ValueError):
         pg.BedEntry("chr1", 100, 100).to_coordinate()
+    e.strand = "?"
+    with pytest.raises(ValueError, match="strand"):
+        e.to_coordinate()
 
 
 def test_optional_substructs_are_copies():

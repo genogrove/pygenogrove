@@ -55,10 +55,9 @@ concept has_entry_interval = requires(const T& e) {
 
 // ---------------------------------------------------------------------------
 // genomic_coordinate (stranded) key derivation — the grove's standard key.
-// Reuses interval_from_entry for the (validated) coordinate conversion and
-// layers the strand on top: a BED6/GFF strand column maps straight through;
-// a missing strand or GFF '?' becomes '.' (unstranded). genomic_coordinate's
-// own ctor only accepts '+','-','.','*', so anything else normalizes to '.'.
+// BED delegates to upstream (an unknown strand throws). GFF reuses
+// interval_from_entry for the start == 0 check and maps a missing strand or
+// '?' to '.' (unstranded).
 inline char strand_char_from_entry(std::optional<char> strand) {
     if (strand && (*strand == '+' || *strand == '-' || *strand == '.' ||
                    *strand == '*')) {
@@ -68,9 +67,7 @@ inline char strand_char_from_entry(std::optional<char> strand) {
 }
 
 inline gdt::genomic_coordinate genomic_coordinate_from_entry(const gio::bed_entry& e) {
-    gdt::interval iv = interval_from_entry(e);
-    return gdt::genomic_coordinate(strand_char_from_entry(e.strand),
-                                   iv.get_start(), iv.get_end());
+    return e.to_coordinate();
 }
 
 inline gdt::genomic_coordinate genomic_coordinate_from_entry(const gio::gff_entry& e) {
