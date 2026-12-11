@@ -88,3 +88,50 @@ def test_missing_file_raises():
     pg = _pg()
     with pytest.raises((RuntimeError, IOError, OSError)):
         pg.FastaReader("/nonexistent_dir_xyz/genome.fa")
+
+def test_entry_repr():
+    pg = _pg()
+    assert repr(pg.FastaEntry("seq1", "ACGT")) == "FastaEntry(name='seq1', len=4)"
+    fq = pg.FastaEntry("seq1", "ACGT")
+    fq.quality = "IIII"
+    assert repr(fq) == "FastaEntry(name='seq1', len=4, fastq=True)"
+
+
+def test_getter_during_read_raises(tmp_path):
+    """A getter or a second __next__ called while another thread is inside
+    __next__ raises. The guard is shared by all readers."""
+    import os
+    import threading
+    import time
+
+    pg = _pg()
+    fifo = tmp_path / "in.fa"
+    os.mkfifo(fifo)
+    w = os.open(fifo, os.O_RDWR)  # keeps the read blocked until we write
+    reader = pg.FastaReader(str(fifo))
+    errors = []
+
+    def read():
+        try:
+            next(reader)
+        except BaseException as exc:
+            errors.append(exc)
+
+    t = threading.Thread(target=read)
+    t.start()
+    try:
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                reader.get_error_message()
+            except RuntimeError as exc:
+                assert "concurrently with __next__" in str(exc)
+                break
+            assert time.monotonic() < deadline, "the read never started"
+        with pytest.raises(RuntimeError, match="__next__ called concurrently"):
+            next(reader)
+    finally:
+        os.write(w, b">s\nACGT\n")
+        os.close(w)
+        t.join(30)
+    assert not t.is_alive() and not errors

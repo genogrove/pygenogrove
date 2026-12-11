@@ -14,6 +14,8 @@ isolation. Tagged / concurrency cases are out of scope (not bound / not
 Python-testable).
 """
 
+import os
+
 import pytest
 
 
@@ -255,3 +257,17 @@ def test_serialize_open_failure_raises():
     r.intern("ENSG001", {"name": "BRCA2"})
     with pytest.raises(RuntimeError):
         r.serialize("/nonexistent_dir_xyz/reg.gg")
+
+def test_deserialize_open_failure_raises(tmp_path):
+    pg = _pg()
+    with pytest.raises(RuntimeError, match="Failed to open file for reading"):
+        pg.Registry.deserialize(str(tmp_path / "missing.gg"))
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/full"), reason="needs /dev/full")
+def test_serialize_write_failure_raises():
+    pg = _pg()
+    r = pg.Registry.instance()
+    r.intern("ENSG001", {"name": "BRCA2"})
+    with pytest.raises(RuntimeError, match="Failed to write registry to file"):
+        r.serialize("/dev/full")

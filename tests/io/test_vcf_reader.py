@@ -195,3 +195,21 @@ def test_empty_region_reads_all(tmp_path):
     pg = _pg()
     gz = _bgzip_tabix_vcf(tmp_path)
     assert len(list(pg.VcfReader(gz, region=""))) == 2
+
+
+def test_entry_and_genotype_repr(tmp_path):
+    pg = _pg()
+    multi = tmp_path / "multi.vcf"
+    multi.write_text(_VCF + "\t".join(["chr1", "300", ".", "C", "G,T", ".", "PASS",
+                                       "DP=5", "GT:DP", "1/2:9", "0/0:9"]) + "\n")
+    a, _, c = list(pg.VcfReader(str(multi)))
+    assert repr(a) == "VcfEntry(chrom='chr1', start=99, ref='A', alt='G')"
+    assert repr(c) == "VcfEntry(chrom='chr1', start=299, ref='C', alt='G,...')"
+    assert repr(pg.VcfEntry()) == "VcfEntry(chrom='', start=0, ref='', alt='.')"
+    assert repr(a.samples[0]) == "SampleGenotype(gt='0/1')"
+
+
+def test_to_coordinate_raises_without_reference_span():
+    pg = _pg()
+    with pytest.raises(ValueError, match="spans no reference bases"):
+        pg.VcfEntry().to_coordinate()

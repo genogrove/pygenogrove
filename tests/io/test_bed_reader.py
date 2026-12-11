@@ -243,13 +243,15 @@ def test_concurrent_next_raises(tmp_path):
     """Several threads sharing ONE reader: an overlapping __next__ raises
     RuntimeError instead of racing, every record is still yielded exactly once,
     and the getters/repr stay callable (raising the same RuntimeError while a
-    read is in flight). The flag is C++ state — Python cannot clear it (#93)."""
+    read is in flight). The flag is C++ state — Python cannot clear it.
+    Whether calls overlap here depends on scheduling; the overlap is forced in
+    test_fasta_reader.py::test_getter_during_read_raises."""
     pg = _pg()
     n = 5000
     bed = tmp_path / "big.bed"
     bed.write_text("".join(f"chr1\t{j}\t{j + 1}\tf{j}\n" for j in range(n)))
     reader = pg.BedReader(str(bed))
-    seen, guard_hits, errors, lock = [], [], [], threading.Lock()
+    seen, errors, lock = [], [], threading.Lock()
 
     def worker():
         try:
@@ -257,8 +259,6 @@ def test_concurrent_next_raises(tmp_path):
                 try:
                     e = next(reader)
                 except RuntimeError:
-                    with lock:
-                        guard_hits.append(1)
                     time.sleep(0)  # yield the GIL so the reading thread can finish
                     continue
                 except StopIteration:
@@ -281,7 +281,6 @@ def test_concurrent_next_raises(tmp_path):
     assert not any(t.is_alive() for t in threads)
     assert not errors
     assert sorted(seen) == list(range(n))  # no record lost or duplicated
-    assert guard_hits  # the guard fired at least once
     assert reader.get_error_message() == ""
 
 
