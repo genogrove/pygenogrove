@@ -1,5 +1,5 @@
 /*
- * interval_from_entry / genomic_coordinate_from_entry — derive the grove's
+ * genomic_coordinate_from_entry — derive the grove's
  * GenomicCoordinate key value (0-based, closed [start, end], plus strand) from
  * a file-format entry's native coordinates.
  *
@@ -10,7 +10,7 @@
  *   - GFF  is 1-based inclusive [start, end]   -> [start - 1, end - 1]
  *
  * Adding a conversion overload here automatically enables the entry-deriving
- * insert overloads for that data type (gated by the has_entry_interval concept).
+ * insert overloads for that data type (gated by the has_entry_coordinate concept).
  */
 #pragma once
 
@@ -27,12 +27,6 @@
 namespace gdt = genogrove::data_type;
 namespace gio = genogrove::io;
 
-// BED: 0-based half-open [start, end) -> 0-based closed [start, end - 1].
-// Delegates to upstream, which throws std::invalid_argument if end <= start.
-inline gdt::interval interval_from_entry(const gio::bed_entry& e) {
-    return e.to_interval();
-}
-
 // GFF/GTF: 1-based inclusive [start, end] -> 0-based closed [start - 1, end - 1].
 // Valid GFF coordinates are 1-based with start >= 1 and end >= start; reject
 // anything else explicitly.
@@ -45,13 +39,6 @@ inline gdt::interval interval_from_entry(const gio::gff_entry& e) {
     }
     return e.to_interval();
 }
-
-// True for data types that have an interval_from_entry overload (so the grove
-// can derive a key from them). Gates the entry-deriving insert overloads.
-template <typename T>
-concept has_entry_interval = requires(const T& e) {
-    { interval_from_entry(e) } -> std::same_as<gdt::interval>;
-};
 
 // ---------------------------------------------------------------------------
 // genomic_coordinate (stranded) key derivation — the grove's standard key.

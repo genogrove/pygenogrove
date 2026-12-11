@@ -171,6 +171,10 @@ def test_entry_deriving_insert_takes_strand_from_bed6():
     with pytest.raises(ValueError, match="strand"):
         g.insert("chr1", unknown)
     assert len(g) == 3
+    entries = [pg.BedEntry("chr1", 200, 300), unknown, pg.BedEntry("chr1", 400, 500)]
+    with pytest.raises(ValueError, match="strand"):
+        g.insert_bulk("chr1", entries)
+    assert len(g) == 3
 
 
 def test_entry_deriving_insert_takes_strand_from_gff():

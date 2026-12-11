@@ -350,7 +350,8 @@ void bind_grove(py::module_& m, const char* grove_name,
                         (BED half-open [s, e) -> [s, e-1]; GFF 1-based [s, e] ->
                         [s-1, e-1]; strand from the BED6/GFF strand column, or '.'
                         if absent). The entry keeps its native coordinates as the
-                        payload.
+                        payload. Raises ValueError if the entry's range or
+                        strand is invalid.
                     )pbdoc").c_str());
 
             cls.def("insert_bulk",
@@ -389,7 +390,8 @@ void bind_grove(py::module_& m, const char* grove_name,
                         Overload that takes a list of bare file entries (instead
                         of (GenomicCoordinate, data) tuples) and derives each
                         GenomicCoordinate key from the entry's native coordinates
-                        + strand. Raises ValueError under the same conditions as the explicit form.
+                        + strand. Raises ValueError under the same conditions as the explicit form,
+                        or if an entry's range or strand is invalid.
                     )pbdoc").c_str());
         }
     }

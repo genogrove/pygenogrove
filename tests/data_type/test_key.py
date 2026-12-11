@@ -80,6 +80,8 @@ def test_ordering_by_value():
     assert hi > lo
     assert lo <= hi and lo <= lo and not hi <= lo
     assert hi >= lo and hi >= hi and not lo >= hi
+    with pytest.raises(TypeError):
+        lo <= 5
 
 
 def test_keeps_grove_alive():
