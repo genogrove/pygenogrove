@@ -49,9 +49,9 @@ jobs:
 
       # publish needs this job, so a wrong tag cannot reach PyPI.
       - name: Tag matches the version in pyproject.toml
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         run: |
-          version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
+          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           if [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::tag $GITHUB_REF_NAME, but pyproject.toml has version $version"
             exit 1
