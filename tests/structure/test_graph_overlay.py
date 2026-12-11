@@ -10,6 +10,7 @@ out_degree / in_degree / edge_count / vertex_count_with_edges / add_external_key
 """
 
 import gc
+import weakref
 
 import pytest
 
@@ -325,8 +326,10 @@ def test_external_key_keeps_grove_alive():
     pg = _pg()
     g = pg.Grove(3)
     enhancer = g.add_external_key(pg.GenomicCoordinate(".", 5000, 5500))
+    ref = weakref.ref(g)
     del g
     gc.collect()
+    assert ref() is not None
     assert enhancer.value.start == 5000
 
 

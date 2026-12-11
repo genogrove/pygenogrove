@@ -9,6 +9,7 @@ plus one split-stress insert and a serialization round-trip.
 """
 
 import gc
+import weakref
 
 import pytest
 
@@ -97,8 +98,10 @@ def test_query_keys_keep_grove_alive():
     g = pg.KmerGrove(3)
     g.insert("seqs", pg.Kmer("ACGT"))
     keys = list(g.intersect(pg.Kmer("ACGT"), "seqs"))
+    ref = weakref.ref(g)
     del g
     gc.collect()
+    assert ref() is not None
     assert str(keys[0].value) == "ACGT"
 
 
