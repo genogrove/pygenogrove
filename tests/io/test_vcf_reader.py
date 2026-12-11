@@ -205,6 +205,20 @@ def test_missing_file_raises(tmp_path):
         pg.VcfReader(str(tmp_path / "nope.vcf"))
 
 
+def test_malformed_record_raises(tmp_path):
+    """A record with a non-numeric POS stops the reader with an error."""
+    pg = _pg()
+    bad = _VCF.replace("chr1\t200\t", "chr1\tnot_a_number\t")
+    assert bad != _VCF
+    p = tmp_path / "bad.vcf"
+    p.write_text(bad)
+    r = pg.VcfReader(str(p))
+    assert next(r).id == "rs1"
+    with pytest.raises(RuntimeError, match="after record 1"):
+        next(r)
+    assert "after record 1" in r.get_error_message()
+
+
 def test_region_filters_records(tmp_path):
     """A region string restricts iteration via htslib's tbx index (1-based
     inclusive). The fixture has variants at POS 100 and 200 on chr1."""
