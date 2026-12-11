@@ -16,6 +16,7 @@ else()
 endif()
 
 # pybind11: from the build environment (pyproject.toml requires it), else fetched.
+set(PYBIND11_FINDPYTHON ON)
 find_package(pybind11 3.1 CONFIG QUIET)
 if(NOT pybind11_FOUND)
     include(FetchContent)
