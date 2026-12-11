@@ -160,5 +160,23 @@ def test_key_type_mismatch_raises(tmp_path):
         pg.NumericGroveView.open(path)
 
 
+@pytest.mark.parametrize("cls", ["NumericGrove", "KmerGrove"])
+def test_numeric_and_kmer_reject_bad_files(tmp_path, cls):
+    """Neither a garbage file nor a .gg of another key kind deserializes."""
+    pg = _pg()
+    grove_cls = getattr(pg, cls)
+    bad = tmp_path / "garbage.gg"
+    bad.write_bytes(b"this is definitely not a zlib-compressed grove")
+    with pytest.raises((RuntimeError, ValueError, IOError, OSError)):
+        grove_cls.deserialize(str(bad))
+
+    g = pg.Grove(4)
+    g.insert("chr1", pg.GenomicCoordinate(".", 100, 200))
+    path = str(tmp_path / "gc.gg")
+    g.serialize(path)
+    with pytest.raises(RuntimeError):
+        grove_cls.deserialize(path)
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

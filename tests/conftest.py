@@ -18,3 +18,12 @@ def pytest_configure(config):
 
     if build_dir.exists():
         sys.path.insert(0, str(build_dir))
+
+
+def pytest_report_header(config):
+    """Show which module is under test, so a stale build is visible."""
+    try:
+        import pygenogrove
+    except ImportError:
+        return "pygenogrove: not importable"
+    return f"pygenogrove: {pygenogrove.__version__} from {pygenogrove.__file__}"
