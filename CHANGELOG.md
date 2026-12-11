@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The release workflow checks the tag.** A tag that is not `v` + the version in `pyproject.toml` fails the run before anything is published. ([#129](https://github.com/genogrove/pygenogrove/issues/129), [#142](https://github.com/genogrove/pygenogrove/pull/142))
 - **CI reports the line coverage of the bindings.** A new `coverage` job builds the extension with `--coverage`, runs the tests and reports the line coverage of `src/` (gcovr) and, on a pull request, of the lines it changes (diff-cover). Report only, no threshold. The Ubuntu jobs now install `tabix`, so the 8 region-query tests of the readers no longer skip there. ([#137](https://github.com/genogrove/pygenogrove/pull/137))
 - **Bundled genogrove bumped to
   [v0.28.0](https://github.com/genogrove/genogrove/releases/tag/v0.28.0)** (from
