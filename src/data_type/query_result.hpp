@@ -25,7 +25,8 @@ void bind_query_result(py::module_& m, const char* name) {
         Result of an intersect() query: the query interval plus the matching keys.
     )pbdoc")
         .def_property_readonly("query", &qr_t::get_query,
-                               "The query interval used for this search")
+                               "The query interval used for this search. A live "
+                               "reference: mutating it changes this result's query.")
         .def_property_readonly("keys",
                                [](py::object self) {
                                    // Pin each Key to this QueryResult (which keeps
