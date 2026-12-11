@@ -89,6 +89,16 @@ def test_missing_file_raises():
     with pytest.raises((RuntimeError, IOError, OSError)):
         pg.FastaReader("/nonexistent_dir_xyz/genome.fa")
 
+
+def test_truncated_quality_raises(tmp_path):
+    pg = _pg()
+    fastq = "@r1\nACGT\n+\nIIII\n@r2\nACGT\n+\nII\n"
+    r = pg.FastaReader(_write(tmp_path, "x.fq", fastq))
+    assert next(r).name == "r1"
+    with pytest.raises(RuntimeError, match="Truncated quality string at record 2"):
+        next(r)
+    assert "Truncated quality" in r.get_error_message()
+
 def test_entry_repr():
     pg = _pg()
     assert repr(pg.FastaEntry("seq1", "ACGT")) == "FastaEntry(name='seq1', len=4)"

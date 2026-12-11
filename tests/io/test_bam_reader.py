@@ -165,6 +165,20 @@ def test_missing_file_raises():
     with pytest.raises((RuntimeError, IOError, OSError)):
         pg.BamReader("/nonexistent_dir_xyz/reads.bam")
 
+
+def test_malformed_record_raises(tmp_path):
+    """A SAM line with too few fields stops the reader with an error."""
+    pg = _pg()
+    p = tmp_path / "bad.sam"
+    bad = _SAM.replace("read2\t16\tchr1\t201\t30\t4M\t*\t0\t0\tACGT\tIIII\n", "read2\t16\tchr1\n")
+    assert bad != _SAM
+    p.write_text(bad)
+    r = pg.BamReader(str(p))
+    assert next(r).qname == "read1"
+    with pytest.raises(RuntimeError, match="after record 1"):
+        next(r)
+    assert "after record 1" in r.get_error_message()
+
 def test_entry_and_flags_repr(tmp_path):
     pg = _pg()
     a1, a2 = list(pg.BamReader(_sam(tmp_path)))
