@@ -9,6 +9,7 @@ plus one split-stress insert and a serialization round-trip.
 """
 
 import gc
+import weakref
 
 import pytest
 
@@ -90,3 +91,22 @@ def test_keys_keep_grove_alive():
     del g
     gc.collect()
     assert str(key.value) == "ACGT"
+
+
+def test_query_keys_keep_grove_alive():
+    pg = _pg()
+    g = pg.KmerGrove(3)
+    g.insert("seqs", pg.Kmer("ACGT"))
+    keys = list(g.intersect(pg.Kmer("ACGT"), "seqs"))
+    ref = weakref.ref(g)
+    del g
+    gc.collect()
+    assert ref() is not None
+    assert str(keys[0].value) == "ACGT"
+
+
+def test_intersect_on_empty_grove():
+    pg = _pg()
+    g = pg.KmerGrove(3)
+    assert len(g.intersect(pg.Kmer("ACGT"))) == 0
+    assert len(g.intersect(pg.Kmer("ACGT"), "seqs")) == 0

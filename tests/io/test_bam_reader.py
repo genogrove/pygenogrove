@@ -55,6 +55,33 @@ def test_alignment_flags(tmp_path):
     assert a1.flags.value() == 0 and a2.flags.value() == 16
 
 
+# predicate -> (SamFlags constant, FLAG bit in the SAM specification)
+_PREDICATES = {
+    "is_paired": ("PAIRED", 0x1),
+    "is_proper_pair": ("PROPER_PAIR", 0x2),
+    "is_unmapped": ("UNMAPPED", 0x4),
+    "is_mate_unmapped": ("MATE_UNMAPPED", 0x8),
+    "is_reverse": ("REVERSE", 0x10),
+    "is_mate_reverse": ("MATE_REVERSE", 0x20),
+    "is_read1": ("READ1", 0x40),
+    "is_read2": ("READ2", 0x80),
+    "is_secondary": ("SECONDARY", 0x100),
+    "is_qc_fail": ("QCFAIL", 0x200),
+    "is_duplicate": ("DUPLICATE", 0x400),
+    "is_supplementary": ("SUPPLEMENTARY", 0x800),
+}
+
+
+@pytest.mark.parametrize("predicate", sorted(_PREDICATES))
+def test_flag_predicates(predicate):
+    """Each predicate is true for its own FLAG bit and for no other."""
+    pg = _pg()
+    name, bit = _PREDICATES[predicate]
+    assert getattr(pg.SamFlags, name) == bit
+    for _, other in _PREDICATES.values():
+        assert getattr(pg.AlignmentFlags(other), predicate)() is (other == bit)
+
+
 def test_to_coordinate_strand_aware(tmp_path):
     pg = _pg()
     a1, a2 = list(pg.BamReader(_sam(tmp_path)))
