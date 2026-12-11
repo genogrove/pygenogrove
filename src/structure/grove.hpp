@@ -582,7 +582,8 @@ void bind_grove(py::module_& m, const char* grove_name,
                  (keys[i], keys[i+1]) for which predicate(keys[i], keys[i+1])
                  returns True. `keys` is typically the list returned by a bulk
                  insert; the predicate receives two Keys. Use link_with() to attach
-                 edge metadata. The predicate must not modify the grove. Raises
+                 edge metadata. The predicate must not modify the grove, and the
+                 Keys it receives are valid only while this Grove is alive. Raises
                  TypeError if any element of keys is None, ValueError if any is
                  not a live key of this Grove.
              )pbdoc")
@@ -622,7 +623,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                     predicate(target: Key) -> bool, returning the number removed.
                     (This grove's edges carry no metadata, so the predicate gets
                     only the target Key; the universal Grove also passes the edge
-                    metadata.)
+                    metadata.) The Key is valid only while this Grove is alive.
                 )pbdoc");
     } else {
         cls.def("remove_edges_if",
@@ -640,7 +641,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                     predicate(target: Key, metadata: object) -> bool returns True,
                     returning the number removed. The predicate receives the target
                     Key and the decoded edge metadata (the value passed to
-                    add_edge).
+                    add_edge). The Key is valid only while this Grove is alive.
                 )pbdoc");
     }
 
