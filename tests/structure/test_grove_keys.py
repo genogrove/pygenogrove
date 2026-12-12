@@ -86,3 +86,16 @@ def test_keys_after_round_trip(tmp_path):
     g.serialize(path)
     loaded = pg.Grove.deserialize(path).keys("chr1")
     assert [k.data for k in loaded] == [{"i": i} for i in range(10)]
+
+
+def test_keys_after_bulk_insert_and_compact():
+    pg = _pg()
+    g = pg.Grove(4)
+    items = [(pg.GenomicCoordinate(".", i * 10, i * 10 + 5), {"i": i}) for i in range(40)]
+    g.insert_bulk("chr1", items)
+    assert [k.data["i"] for k in g.keys("chr1")] == list(range(40))
+
+    for k in g.keys("chr1")[:20]:
+        g.remove_key("chr1", k)
+    g.compact()
+    assert [k.data["i"] for k in g.keys()] == list(range(20, 40))

@@ -220,14 +220,18 @@ void bind_grove(py::module_& m, const char* grove_name,
              [](py::object self, const std::optional<std::string>& index) {
                  const auto& g = self.cast<const grove_t&>();
                  std::vector<key_t*> keys;
-                 for (const auto& [name, root] : g.get_root_nodes()) {
-                     if (index && name != *index) continue;
-                     const auto* leaf = root;
+                 auto collect = [&keys](const auto* leaf) {
                      while (!leaf->get_is_leaf()) leaf = leaf->get_children().front();
                      for (; leaf != nullptr; leaf = leaf->get_next()) {
                          keys.insert(keys.end(), leaf->get_keys().begin(),
                                      leaf->get_keys().end());
                      }
+                 };
+                 const auto& roots = g.get_root_nodes();
+                 if (!index) {
+                     for (const auto& [name, root] : roots) collect(root);
+                 } else if (auto it = roots.find(*index); it != roots.end()) {
+                     collect(it->second);
                  }
                  return pinned_key_list(keys, self);
              },
@@ -698,8 +702,8 @@ void bind_grove(py::module_& m, const char* grove_name,
                 shrinks to exactly the live key count).
 
                 WARNING: this INVALIDATES every Key previously returned for this
-                grove's indexed keys (by insert(), insert_bulk(), or yielded from
-                intersect()/flanking()) — they become dangling and must NOT be
+                grove's indexed keys (by insert(), insert_bulk(), keys(), or yielded
+                from intersect()/flanking()) — they become dangling and must NOT be
                 used afterward (doing so is undefined behaviour). After compact(),
                 re-discover keys via a fresh intersect()/flanking() query. Keys
                 from add_external_key() are NOT affected.
