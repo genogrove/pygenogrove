@@ -434,7 +434,7 @@ def test_remove_edges_if_predicate_keys_keep_grove_alive(name):
 @pytest.mark.parametrize("method", ["link_if", "link_with"])
 def test_link_predicate_keys_keep_grove_alive(method):
     """Keys passed to a link predicate stay valid after the grove variable is
-    gone, also when `keys` was a one-shot iterator."""
+    gone, also when `keys` was a generator."""
     pg = _pg()
     g = pg.Grove(5)
     for s in (10, 30):
@@ -446,7 +446,7 @@ def test_link_predicate_keys_keep_grove_alive(method):
         saved.extend([a, b])
         return None  # no edge, for both methods
 
-    getattr(g, method)(iter(g.keys()), pred)
+    getattr(g, method)((k for k in g.keys()), pred)
     ref = weakref.ref(g)
     del g, pred
     gc.collect()
