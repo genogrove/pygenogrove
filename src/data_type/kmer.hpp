@@ -58,6 +58,16 @@ inline void bind_kmer(py::module_& m) {
         .def("__le__", [](const gdt::kmer& a, const gdt::kmer& b) { return !(a > b); })
         .def("__ge__", [](const gdt::kmer& a, const gdt::kmer& b) { return !(a < b); })
         .def("__hash__", [](const gdt::kmer& km) { return std::hash<gdt::kmer>{}(km); })
+        .def("__copy__", [](const gdt::kmer& km) { return km; })
+        .def("__deepcopy__", [](const gdt::kmer& km, py::dict) { return km; },
+             py::arg("memo"))
+        .def(py::pickle(
+            [](const gdt::kmer& km) {
+                return py::make_tuple(km.get_encoding(), static_cast<unsigned>(km.get_k()));
+            },
+            [](py::tuple t) {
+                return gdt::kmer(t[0].cast<uint64_t>(), t[1].cast<uint8_t>());
+            }))
         .def_static("overlaps", &gdt::kmer::overlaps,
                     py::arg("a"), py::arg("b"),
                     "Check if two k-mers overlap — true iff identical (same bases "

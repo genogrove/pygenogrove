@@ -11,6 +11,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>  // std::optional<std::string> quality -> str | None
+#include <pybind11/stl/filesystem.h>
 
 #include <memory>
 #include <string>
@@ -75,12 +76,12 @@ inline void bind_fasta_reader(py::module_& m) {
 
         Parameters
         ----------
-        path : str
+        path : str or os.PathLike
             Path to the FASTA/FASTQ file. A missing/unreadable file raises.
         skip_empty_sequences : bool, optional
             Skip records whose sequence is empty (default False).
     )pbdoc")
-        .def(py::init([](const std::string& path, bool skip_empty_sequences) {
+        .def(py::init([](const std::filesystem::path& path, bool skip_empty_sequences) {
                  gio::fasta_reader_options opts;
                  opts.skip_empty_sequences = skip_empty_sequences;
                  return std::make_unique<fasta_reader_t>(path, opts);

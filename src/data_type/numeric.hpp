@@ -64,6 +64,12 @@ inline void bind_numeric(py::module_& m) {
         .def("__le__", [](const gdt::numeric& a, const gdt::numeric& b) { return !(a > b); })
         .def("__ge__", [](const gdt::numeric& a, const gdt::numeric& b) { return !(a < b); })
         .def("__hash__", [](const gdt::numeric& n) { return std::hash<gdt::numeric>{}(n); })
+        .def("__copy__", [](const gdt::numeric& n) { return n; })
+        .def("__deepcopy__", [](const gdt::numeric& n, py::dict) { return n; },
+             py::arg("memo"))
+        .def(py::pickle(
+            [](const gdt::numeric& n) { return py::make_tuple(n.get_value()); },
+            [](py::tuple t) { return gdt::numeric(t[0].cast<int>()); }))
         .def_static("overlaps", &gdt::numeric::overlaps,
                     py::arg("a"), py::arg("b"),
                     "Check if two Numerics overlap — true iff they are equal.");

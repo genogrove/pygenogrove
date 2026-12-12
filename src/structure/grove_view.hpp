@@ -23,6 +23,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <pybind11/stl/filesystem.h>
 
 #include <functional>
 #include <memory>
@@ -79,9 +80,9 @@ void bind_grove_view(py::module_& m, const char* view_name) {
         // it.
         .def_static(
             "open",
-            [](const std::string& path, std::streamoff data_offset) {
+            [](const std::filesystem::path& path, std::streamoff data_offset) {
                 return std::unique_ptr<view_t>(
-                    new view_t(view_t::open(path, data_offset)));
+                    new view_t(view_t::open(path.string(), data_offset)));
             },
             py::arg("path"), py::arg("data_offset") = 0,
             py::call_guard<py::gil_scoped_release>(),

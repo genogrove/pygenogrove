@@ -24,6 +24,7 @@
 
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>  // vector / unordered_map / variant casters
+#include <pybind11/stl/filesystem.h>
 
 #include <memory>
 #include <stdexcept>
@@ -169,7 +170,7 @@ inline void bind_vcf_reader(py::module_& m) {
             for v in pygenogrove.VcfReader("calls.vcf", skip_filtered=True):
                 ...
     )pbdoc")
-        .def(py::init([](const std::string& path, bool parse_info,
+        .def(py::init([](const std::filesystem::path& path, bool parse_info,
                          bool parse_samples, bool skip_filtered,
                          const std::string& region) {
                  gio::vcf_reader_options opts;
