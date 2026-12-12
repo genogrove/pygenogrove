@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-12
+
 ### Added
 
 - **Tests for reader errors, shared readers and bad `.gg` files**: one reader shared by several threads yields every record once (`BamReader`, `VcfReader`, `GffReader`, `FastaReader`); a malformed SAM line, VCF record or FASTQ quality string raises; `NumericGrove` and `KmerGrove` reject a garbage file and a `.gg` of another key kind. The pytest header names the version and path of the module under test. ([#130](https://github.com/genogrove/pygenogrove/issues/130), [#146](https://github.com/genogrove/pygenogrove/pull/146))
