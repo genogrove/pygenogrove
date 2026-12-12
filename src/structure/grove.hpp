@@ -640,9 +640,12 @@ void bind_grove(py::module_& m, const char* grove_name,
     // signature differs by whether this grove's edges carry metadata.
     if constexpr (std::is_void_v<EdgeT>) {
         cls.def("remove_edges_if",
-                [](grove_t& g, std::function<bool(key_t*)> predicate) {
-                    return g.remove_edges_if([&predicate](const auto& e) -> bool {
-                        return predicate(e.target);
+                [](py::object self, py::function predicate) {
+                    return self.cast<grove_t&>().remove_edges_if([&](const auto& e) -> bool {
+                        return predicate(py::cast(e.target,
+                                                  py::return_value_policy::reference_internal,
+                                                  self))
+                            .template cast<bool>();
                     });
                 },
                 py::arg("predicate"),
@@ -653,15 +656,17 @@ void bind_grove(py::module_& m, const char* grove_name,
                     predicate(target: Key) -> bool, returning the number removed.
                     (This grove's edges carry no metadata, so the predicate gets
                     only the target Key; the universal Grove also passes the edge
-                    metadata.) The Key does not keep this Grove alive; do not
-                    keep it beyond the call.
+                    metadata.)
                 )pbdoc");
     } else {
         cls.def("remove_edges_if",
-                [](grove_t& g,
-                   std::function<bool(key_t*, const EdgeT&)> predicate) {
-                    return g.remove_edges_if([&predicate](const auto& e) -> bool {
-                        return predicate(e.target, e.metadata);
+                [](py::object self, py::function predicate) {
+                    return self.cast<grove_t&>().remove_edges_if([&](const auto& e) -> bool {
+                        return predicate(py::cast(e.target,
+                                                  py::return_value_policy::reference_internal,
+                                                  self),
+                                         e.metadata)
+                            .template cast<bool>();
                     });
                 },
                 py::arg("predicate"),
@@ -672,8 +677,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                     predicate(target: Key, metadata: object) -> bool returns True,
                     returning the number removed. The predicate receives the target
                     Key and the decoded edge metadata (the value passed to
-                    add_edge). The Key does not keep this Grove alive; do not
-                    keep it beyond the call.
+                    add_edge).
                 )pbdoc");
     }
 

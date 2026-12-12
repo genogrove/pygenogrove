@@ -12,6 +12,7 @@ covered in test_graph_overlay.py.
 """
 
 import gc
+import weakref
 
 import pytest
 
@@ -398,6 +399,34 @@ def test_remove_edges_if_void_grove_takes_target_only():
     removed = g.remove_edges_if(lambda target: target.value.start == 30)
     assert removed == 1
     assert [n.value.start for n in g.get_neighbors(a)] == [50]
+
+
+@pytest.mark.parametrize("name", ["Grove", "BedGrove"])
+def test_remove_edges_if_predicate_keys_keep_grove_alive(name):
+    """Keys seen or listed inside the predicate stay valid after the grove
+    variable is gone."""
+    pg = _pg()
+    g = getattr(pg, name)(5)
+
+    def ins(s):
+        data = pg.BedEntry("chr1", s, s + 6) if name == "BedGrove" else {"s": s}
+        return g.insert("chr1", pg.GenomicCoordinate(".", s, s + 5), data)
+
+    g.add_edge(ins(10), ins(30))  # no Key wrapper is kept
+
+    saved = []
+
+    def pred(target, *metadata):
+        saved.append(target)
+        saved.extend(g.keys())
+        return False
+
+    assert g.remove_edges_if(pred) == 0
+    ref = weakref.ref(g)
+    del g, pred, ins
+    gc.collect()
+    assert ref() is not None
+    assert sorted(k.value.start for k in saved) == [10, 30, 30]
 
 
 def test_remove_edges_if_can_remove_all_edges():
