@@ -25,11 +25,14 @@ namespace py = pybind11;
 // `keys` is any range yielding key pointers (e.g. std::vector<key<...>*>).
 // `parent` is the owning object whose lifetime each Key must extend — the Grove
 // for grove methods, the QueryResult for QueryResult.keys.
+template <typename Key>
+py::object pinned_key(Key* k, py::handle parent) {
+    return py::cast(k, py::return_value_policy::reference_internal, parent);
+}
+
 template <typename Range>
 py::list pinned_key_list(const Range& keys, py::handle parent) {
     py::list out;
-    for (auto* k : keys) {
-        out.append(py::cast(k, py::return_value_policy::reference_internal, parent));
-    }
+    for (auto* k : keys) out.append(pinned_key(k, parent));
     return out;
 }
