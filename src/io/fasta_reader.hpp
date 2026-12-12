@@ -10,8 +10,8 @@
 #pragma once
 
 #include <pybind11/pybind11.h>
-#include <pybind11/stl/filesystem.h>
 #include <pybind11/stl.h>  // std::optional<std::string> quality -> str | None
+#include <pybind11/stl/filesystem.h>
 
 #include <memory>
 #include <string>
