@@ -215,7 +215,35 @@ void bind_grove(py::module_& m, const char* grove_name,
                  return names;
              },
              "list[str] of every index (e.g. chromosome) name, in unspecified order "
-             "(mirrors GroveView.get_index_names()).");
+             "(mirrors GroveView.get_index_names()).")
+        .def("keys",
+             [](py::object self, const std::optional<std::string>& index) {
+                 const auto& g = self.cast<const grove_t&>();
+                 std::vector<key_t*> keys;
+                 auto collect = [&keys](const auto* leaf) {
+                     while (!leaf->get_is_leaf()) leaf = leaf->get_children().front();
+                     for (; leaf != nullptr; leaf = leaf->get_next()) {
+                         keys.insert(keys.end(), leaf->get_keys().begin(),
+                                     leaf->get_keys().end());
+                     }
+                 };
+                 const auto& roots = g.get_root_nodes();
+                 if (!index) {
+                     for (const auto& [name, root] : roots) collect(root);
+                 } else if (auto it = roots.find(*index); it != roots.end()) {
+                     collect(it->second);
+                 }
+                 return pinned_key_list(keys, self);
+             },
+             py::arg("index") = py::none(),
+             R"pbdoc(
+                 keys(index=None) -> list[Key]
+
+                 Every indexed Key, in key order within an index; of one index
+                 if `index` is given (empty list if it does not exist), else of
+                 all indices in unspecified index order. Keys from
+                 add_external_key() are not included.
+             )pbdoc");
 
     // ---- Insert (every grove carries a data payload) ----
     {
@@ -674,8 +702,8 @@ void bind_grove(py::module_& m, const char* grove_name,
                 shrinks to exactly the live key count).
 
                 WARNING: this INVALIDATES every Key previously returned for this
-                grove's indexed keys (by insert(), insert_bulk(), or yielded from
-                intersect()/flanking()) — they become dangling and must NOT be
+                grove's indexed keys (by insert(), insert_bulk(), keys(), or yielded
+                from intersect()/flanking()) — they become dangling and must NOT be
                 used afterward (doing so is undefined behaviour). After compact(),
                 re-discover keys via a fresh intersect()/flanking() query. Keys
                 from add_external_key() are NOT affected.
