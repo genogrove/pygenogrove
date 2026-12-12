@@ -598,12 +598,15 @@ void bind_grove(py::module_& m, const char* grove_name,
         .def("graph_empty", &grove_t::graph_empty,
              "Return True if the graph overlay holds no edges.")
         .def("link_if",
-             [](grove_t& g, const std::vector<key_t*>& keys,
-                std::function<bool(key_t*, key_t*)> predicate) {
+             [](py::object self, const std::vector<key_t*>& keys, py::function predicate) {
+                 auto& g = self.cast<grove_t&>();
                  check_no_none_keys(keys, "keys");
                  check_all_owned(g, keys, "keys");
                  // The predicate calls back into Python — keep the GIL held.
-                 g.link_if(keys, std::move(predicate));
+                 g.link_if(keys, [&](key_t* a, key_t* b) -> bool {
+                     return predicate(pinned_key(a, self), pinned_key(b, self))
+                         .template cast<bool>();
+                 });
              },
              py::arg("keys"), py::arg("predicate"),
              R"pbdoc(
@@ -640,9 +643,9 @@ void bind_grove(py::module_& m, const char* grove_name,
     // signature differs by whether this grove's edges carry metadata.
     if constexpr (std::is_void_v<EdgeT>) {
         cls.def("remove_edges_if",
-                [](grove_t& g, std::function<bool(key_t*)> predicate) {
-                    return g.remove_edges_if([&predicate](const auto& e) -> bool {
-                        return predicate(e.target);
+                [](py::object self, py::function predicate) {
+                    return self.cast<grove_t&>().remove_edges_if([&](const auto& e) -> bool {
+                        return predicate(pinned_key(e.target, self)).template cast<bool>();
                     });
                 },
                 py::arg("predicate"),
@@ -653,15 +656,14 @@ void bind_grove(py::module_& m, const char* grove_name,
                     predicate(target: Key) -> bool, returning the number removed.
                     (This grove's edges carry no metadata, so the predicate gets
                     only the target Key; the universal Grove also passes the edge
-                    metadata.) The Key does not keep this Grove alive; do not
-                    keep it beyond the call.
+                    metadata.)
                 )pbdoc");
     } else {
         cls.def("remove_edges_if",
-                [](grove_t& g,
-                   std::function<bool(key_t*, const EdgeT&)> predicate) {
-                    return g.remove_edges_if([&predicate](const auto& e) -> bool {
-                        return predicate(e.target, e.metadata);
+                [](py::object self, py::function predicate) {
+                    return self.cast<grove_t&>().remove_edges_if([&](const auto& e) -> bool {
+                        return predicate(pinned_key(e.target, self), e.metadata)
+                            .template cast<bool>();
                     });
                 },
                 py::arg("predicate"),
@@ -672,8 +674,7 @@ void bind_grove(py::module_& m, const char* grove_name,
                     predicate(target: Key, metadata: object) -> bool returns True,
                     returning the number removed. The predicate receives the target
                     Key and the decoded edge metadata (the value passed to
-                    add_edge). The Key does not keep this Grove alive; do not
-                    keep it beyond the call.
+                    add_edge).
                 )pbdoc");
     }
 
@@ -869,12 +870,15 @@ void bind_grove(py::module_& m, const char* grove_name,
                     alive.
                 )pbdoc");
         cls.def("link_with",
-                [](grove_t& g, const std::vector<key_t*>& keys,
-                   std::function<std::optional<EdgeT>(key_t*, key_t*)> predicate) {
+                [](py::object self, const std::vector<key_t*>& keys, py::function predicate) {
+                    auto& g = self.cast<grove_t&>();
                     check_no_none_keys(keys, "keys");
                     check_all_owned(g, keys, "keys");
                     // The predicate calls back into Python — keep the GIL held.
-                    g.link_if(keys, std::move(predicate));
+                    g.link_if(keys, [&](key_t* a, key_t* b) -> std::optional<EdgeT> {
+                        return predicate(pinned_key(a, self), pinned_key(b, self))
+                            .template cast<std::optional<EdgeT>>();
+                    });
                 },
                 py::arg("keys"), py::arg("predicate"),
                 R"pbdoc(

@@ -12,6 +12,7 @@ covered in test_graph_overlay.py.
 """
 
 import gc
+import weakref
 
 import pytest
 
@@ -398,6 +399,59 @@ def test_remove_edges_if_void_grove_takes_target_only():
     removed = g.remove_edges_if(lambda target: target.value.start == 30)
     assert removed == 1
     assert [n.value.start for n in g.get_neighbors(a)] == [50]
+
+
+@pytest.mark.parametrize("name", ["Grove", "BedGrove"])
+def test_remove_edges_if_predicate_keys_keep_grove_alive(name):
+    """The predicate's target Key, also when listed again inside the predicate,
+    stays valid after the grove variable is gone."""
+    pg = _pg()
+    g = getattr(pg, name)(5)
+
+    def ins(s):
+        data = pg.BedEntry("chr1", s, s + 6) if name == "BedGrove" else {"s": s}
+        return g.insert("chr1", pg.GenomicCoordinate(".", s, s + 5), data)
+
+    g.add_edge(ins(10), ins(30))  # no Key wrapper is kept
+
+    saved = []
+
+    def pred(target, *metadata):
+        saved.append(target)
+        saved.extend(k for k in g.keys() if k == target)
+        return False
+
+    assert g.remove_edges_if(pred) == 0
+    with pytest.raises(TypeError):
+        g.remove_edges_if(None)
+    ref = weakref.ref(g)
+    del g, pred, ins
+    gc.collect()
+    assert ref() is not None
+    assert [k.value.start for k in saved] == [30, 30]
+
+
+@pytest.mark.parametrize("method", ["link_if", "link_with"])
+def test_link_predicate_keys_keep_grove_alive(method):
+    """Keys passed to a link predicate stay valid after the grove variable is
+    gone, also when `keys` was a generator."""
+    pg = _pg()
+    g = pg.Grove(5)
+    for s in (10, 30):
+        g.insert("chr1", pg.GenomicCoordinate(".", s, s + 5), {"s": s})
+
+    saved = []
+
+    def pred(a, b):
+        saved.extend([a, b])
+        return None  # no edge, for both methods
+
+    getattr(g, method)((k for k in g.keys()), pred)
+    ref = weakref.ref(g)
+    del g, pred
+    gc.collect()
+    assert ref() is not None
+    assert [k.value.start for k in saved] == [10, 30]
 
 
 def test_remove_edges_if_can_remove_all_edges():
